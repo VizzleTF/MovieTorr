@@ -1,144 +1,111 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MovieTorr</string>
-    
-    <!-- Main Activity -->
-    <string name="tab_site">Сайт</string>
-    <string name="tab_search">Поиск</string>
-    <string name="tab_settings">Настройки</string>
-    
-    <!-- Search -->
-    <string name="search_hint">Название фильма</string>
-    <string name="search_button">Поиск</string>
-    <string name="search_placeholder">Введите название фильма для поиска</string>
-    <string name="search_enter_movie">Введите название фильма</string>
-    <string name="search_found">Найдено: %d</string>
-    <string name="search_no_category">Без категории</string>
-    <string name="search_all_categories">Все категории</string>
-    
-    <!-- Settings -->
+    <string name="find_in_app">Найти в MovieTorr</string>
+    <string name="back">Назад</string>
     <string name="settings">Настройки</string>
-    <string name="settings_theme">Тема</string>
-    <string name="settings_theme_auto">Авто</string>
-    <string name="settings_theme_light">Светлая</string>
-    <string name="settings_theme_dark">Темная</string>
-    <string name="settings_legal_info">Правовая информация</string>
-    <string name="settings_legal_message">Это приложение предназначено для просмотра веб-сайтов. Пользователь несет ответственность за соблюдение авторских прав и других правовых норм при использовании приложения.</string>
-    <string name="settings_legal_ok">Понятно</string>
-    
-    <!-- Sort Settings -->
-    <string name="settings_sort">Сортировка торрентов</string>
-    <string name="settings_sort_default">По умолчанию</string>
-    <string name="settings_sort_size">По размеру</string>
-    <string name="settings_sort_date">По дате публикации</string>
-    <string name="settings_sort_seeds">По раздающим</string>
-    <string name="settings_sort_tracker">По трекеру</string>
-    <string name="settings_sort_category">По категории</string>
-    
-    <!-- Site Management -->
-    <string name="sites">Сайты</string>
-    <string name="site_quick_access">Быстрый переход</string>
-    <string name="add_site">Добавить сайт</string>
-    <string name="site_add">Добавить сайт</string>
-    <string name="site_edit">Изменить</string>
-    <string name="site_delete">Удалить</string>
-    <string name="site_name">Название сайта</string>
-    <string name="site_url">URL сайта</string>
-    <string name="site_name_hint">Название сайта</string>
-    <string name="site_url_hint">URL сайта</string>
-    <string name="site_address_hint">Адрес сайта</string>
-    <string name="site_added">Сайт добавлен</string>
-    <string name="site_updated">Сайт обновлен</string>
-    <string name="site_deleted">Сайт удален</string>
-    <string name="site_removed">Сайт удалён</string>
-    <string name="site_edit_error">Ошибка обновления сайта</string>
-    <string name="site_add_error">Ошибка добавления сайта</string>
-    <string name="site_builtin_edit_error">Встроенные сайты нельзя редактировать</string>
-    <string name="site_enter_address">Введите адрес сайта</string>
-    <string name="site_delete_confirm">Удалить сайт \"%s\"?</string>
-    
-    <!-- Dialogs -->
-    <string name="cancel">Отмена</string>
-    <string name="save">Сохранить</string>
-    <string name="delete">Удалить</string>
-    <string name="edit">Редактировать</string>
-    <string name="dialog_ok">Понятно</string>
-    <string name="dialog_cancel">Отмена</string>
-    <string name="dialog_add">Добавить</string>
-    <string name="dialog_save">Сохранить</string>
-    <string name="dialog_go">Перейти</string>
-    <string name="dialog_delete">Удалить</string>
-    <string name="dialog_edit_site">Редактировать сайт</string>
-    <string name="dialog_quick_site">Быстрый переход</string>
-    <string name="dialog_delete_site">Удалить сайт</string>
-    
-    <!-- Errors -->
-    <string name="error_invalid_url">Неверный URL</string>
-    <string name="error_site_exists">Сайт уже существует</string>
-    <string name="error_network">Ошибка сети: %s</string>
-    <string name="error_server">Ошибка сервера: %d</string>
-    <string name="error_parsing">Ошибка парсинга данных: %s</string>
-    <string name="error_request">Ошибка запроса: %d</string>
-    <string name="error_parsing_response">Ошибка парсинга ответа API: %s</string>
-    <string name="error_unexpected_format">Неожиданный формат ответа от API</string>
-    <string name="error_reading_response">Ошибка чтения ответа: %s</string>
-    <string name="error_magnet_not_found">Магнитная ссылка не найдена</string>
-    <string name="error_parsing_magnet">Ошибка парсинга: %s</string>
-    
-    <!-- Magnet Options -->
-    <string name="magnet_title">Выберите действие</string>
-    <string name="magnet_open">Открыть магнитную ссылку</string>
-    <string name="magnet_copy_hash">Скопировать хеш</string>
-    <string name="magnet_hash_copied">Хеш скопирован в буфер обмена</string>
-    
-    <!-- Torrent Items -->
-    <string name="torrent_rutracker">RuTracker</string>
-    <string name="torrent_movies">Фильмы</string>
-    <string name="torrent_size_sample">1.5 GB</string>
-    <string name="torrent_seeds_sample">↑ 150</string>
-    <string name="torrent_peers_sample">↓ 25</string>
-    <string name="torrent_date_sample">2024-01-15</string>
-    
-    <!-- Search Filters -->
-    <string name="filter_date_title">Дата добавления</string>
-    <string name="filter_date_off">Любая дата</string>
-    <string name="filter_date_day">За последний день</string>
-    <string name="filter_date_week">За последнюю неделю</string>
-    <string name="filter_date_month">За последний месяц</string>
-    <string name="filter_date_year">За последний год</string>
-    <string name="filter_date_dialog_title">Фильтр по дате</string>
-    <string name="filter_size_dialog_title">Настройка фильтра размера</string>
-    <string name="filter_size_min">От</string>
-    <string name="filter_size_max">До</string>
-    <string name="filter_size_unit">Единицы измерения</string>
-    <string name="filter_size_select_unit">Выберите единицы</string>
-    <string name="torrent_title_sample">Название фильма</string>
-    
-    <!-- Новые строки для фильтров -->
-    <string name="settings_trackers">Трекеры</string>
-    <string name="settings_trackers_hint">Выберите трекеры для поиска</string>
-    <string name="settings_size_filter">Фильтр по размеру</string>
-    <string name="settings_size_filter_from">От</string>
-    <string name="settings_size_filter_to">До</string>
-    <string name="settings_size_filter_mb">МБ</string>
-    <string name="settings_size_filter_gb">ГБ</string>
-
-    <string name="settings_min_seeds">Минимум сидов</string>
-    <string name="settings_min_seeds_off">Выкл</string>
-    <string name="settings_min_seeds_1">1</string>
-    <string name="settings_min_seeds_10">10</string>
-    <string name="settings_min_seeds_100">100</string>
-    
-    <!-- Category Filter -->
-    <string name="filter_category_title">Категория</string>
-    <string name="filter_category_all">Все категории</string>
-    
-    <!-- Sort Filter -->
-    <string name="sort_title">Сортировка</string>
-    <string name="sort_default">По умолчанию</string>
-    <string name="sort_size">По размеру</string>
-    <string name="sort_date">По дате</string>
-    <string name="sort_seeds">По сидам</string>
-    <string name="sort_name">По названию</string>
-    
+    <string name="search_hint">Фильм, сериал или ссылка</string>
+    <string name="recent">Недавние</string>
+    <string name="home_title">Увидели фильм?</string>
+    <string name="home_text">Нажмите «Поделиться» на любой странице или в посте и выберите MovieTorr. Или введите название, или вставьте ссылку выше.</string>
+    <string name="on_server_since">На TorrServer с %1$s</string>
+    <string name="opened_on">Открывали %1$s</string>
+    <string name="setup_text">Один экран настроек, и MovieTorr сам выберет лучшую раздачу. Всё можно поменять позже.</string>
+    <string name="done">Готово</string>
+    <string name="quality">Разрешение</string>
+    <string name="voices">Подходящая озвучка</string>
+    <string name="voice_dub">дубляж</string>
+    <string name="voice_multi">многоголосая</string>
+    <string name="voice_author">авторская</string>
+    <string name="voice_original">оригинал, субтитры</string>
+    <string name="prefer_hdr">Предпочитать HDR</string>
+    <string name="film_limit">Фильм не больше</string>
+    <string name="episode_limit">Серия не больше</string>
+    <string name="torrserver_text">Сюда уходят раздачи, чтобы смотреть на телевизоре. Без адреса magnet откроется в торрент-клиенте. С паролем: http://user:password@адрес:8090</string>
+    <string name="source">Источник раздач</string>
+    <string name="check">Проверить</string>
+    <string name="checking">Проверяем…</string>
+    <string name="check_good">Отвечает: %1$s</string>
+    <string name="check_bad">Не отвечает</string>
+    <string name="theme">Тема</string>
+    <string name="theme_system">как в системе</string>
+    <string name="theme_light">светлая</string>
+    <string name="theme_dark">тёмная</string>
+    <string name="legal">Правовая информация</string>
+    <string name="legal_text">MovieTorr ищет по сторонним каталогам и сам файлов не хранит. За соблюдение авторских прав и местных законов отвечаете вы. Сведения о фильмах: Wikidata, CC0.</string>
+    <string name="version">Версия %1$s</string>
+    <string name="which_line">В какой строке фильм?</string>
+    <string name="looking_for_film">Узнаём фильм…</string>
+    <string name="which_film">Какой из них?</string>
+    <string name="not_found">По этому названию ничего не нашлось</string>
+    <string name="lookup_failed">Wikidata не ответила</string>
+    <string name="lookup_failed_text">Не получилось узнать фильм. Проверьте связь или поищите раздачи прямо по этому тексту.</string>
+    <string name="find_as_is">Искать как есть</string>
+    <string name="retry">Повторить</string>
+    <string name="series">сериал</string>
+    <string name="runtime">%1$d ч %2$d мин</string>
+    <string name="runtime_short">%1$d мин</string>
+    <string name="wrong_film">Не тот фильм?</string>
+    <string name="wrong_series">Не тот сериал?</string>
+    <string name="loading_releases">Ищем раздачи…</string>
+    <string name="which_season">Какой сезон?</string>
+    <string name="season">%1$d сезон</string>
+    <string name="seasons">%1$d–%2$d сезоны</string>
+    <string name="best">Лучшая по вашим настройкам</string>
+    <string name="others">Другие раздачи</string>
+    <string name="all_releases">Раздачи</string>
+    <string name="to_server">На TorrServer</string>
+    <string name="sending">Отправляем…</string>
+    <string name="sent">Отправлено</string>
+    <string name="sent_text">Сохранено в списке TorrServer, можно открывать на телевизоре</string>
+    <string name="sent_waiting">TorrServer принял раздачу и ищет сидов. В списке она появится, когда они ответят.</string>
+    <string name="already_there">Уже на TorrServer</string>
+    <string name="already_there_text">Эта раздача уже была в списке, ничего не изменилось</string>
+    <string name="sent_before">Отправлено %1$s</string>
+    <string name="remove">Убрать с TorrServer</string>
+    <string name="undo">Отменить</string>
+    <string name="watch_here">Смотреть здесь</string>
+    <string name="more">Ещё</string>
+    <string name="open_magnet">Открыть magnet</string>
+    <string name="copy_magnet">Скопировать magnet</string>
+    <string name="copy_hash">Скопировать хеш</string>
+    <string name="share">Поделиться</string>
+    <string name="tracker_page">Страница на трекере</string>
+    <string name="release_details">Подробности</string>
+    <string name="which_episode">Какую серию?</string>
+    <string name="close">Закрыть</string>
+    <string name="up_to_gb">до %1$d ГБ</string>
+    <string name="up_to_gb_episode">до %1$d ГБ на серию</string>
+    <string name="my_voices">моя озвучка</string>
+    <string name="only_hdr">только HDR</string>
+    <string name="hidden">Скрыто: %1$d</string>
+    <string name="reason_cam">экранки</string>
+    <string name="reason_seeds">без сидов</string>
+    <string name="reason_voice">другая озвучка</string>
+    <string name="reason_size">больше предела</string>
+    <string name="reason_hdr">без HDR</string>
+    <string name="none_yet">Подходящих раздач нет</string>
+    <string name="only_cam">Пока только экранки</string>
+    <string name="none_text">Все найденные ниже, в скрытых, с причиной</string>
+    <string name="none_at_all">Раздач не нашлось</string>
+    <string name="source_silent">Источник не ответил</string>
+    <string name="source_silent_text">Проверьте связь или источник раздач в настройках</string>
+    <string name="episodes_of">%1$d из %2$d</string>
+    <string name="gb">%1$s ГБ</string>
+    <string name="mb">%1$d МБ</string>
+    <string name="server_silent">TorrServer не ответил. Вы не в домашней сети?</string>
+    <string name="server_login">TorrServer просит логин, добавьте его в адрес</string>
+    <string name="server_error">TorrServer ответил ошибкой</string>
+    <string name="no_files_yet">TorrServer ещё не получил список файлов, попробуйте через минуту</string>
+    <string name="no_player">Нет видеоплеера. Подойдёт, например, VLC.</string>
+    <string name="no_torrent_app">Нет приложения для magnet-ссылок</string>
+    <string name="no_browser">Нет приложения для этой ссылки</string>
+    <string name="copied">Скопировано</string>
+    <string name="source_text">Пусто: публичные серверы JacRed, это jac.red, jacred.su и jac.black. Они видят, что вы ищете. Подойдёт и свой Lampac или Jackett, с ключом: https://адрес?apikey=ключ</string>
+    <string name="source_hint">публичные серверы JacRed</string>
+    <plurals name="seeds">
+        <item quantity="one">%1$d сид</item>
+        <item quantity="few">%1$d сида</item>
+        <item quantity="many">%1$d сидов</item>
+        <item quantity="other">%1$d сида</item>
+    </plurals>
 </resources>

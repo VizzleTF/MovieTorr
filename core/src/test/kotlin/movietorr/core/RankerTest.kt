@@ -1,0 +1,66 @@
+package movietorr.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RankerTest {
+    private val dune = Movie("Q1", "Дюна: Часть вторая", "Dune: Part Two", 2024)
+    private val severance = Movie("Q2", "Разделение", "Severance", 2022, isSeries = true, seasons = 2)
+    private var nextId = 0
+
+    private fun release(title: String, gb: Double = 10.0, seeds: Int = 5, link: String = "magnet:${nextId++}") =
+        TitleParser.parse(Torrent(listOf("RuTor"), title, link, (gb * GB).toLong(), seeds))
+
+    @Test
+    fun matchesOnlyTheSameFilm() {
+        fun fits(title: String) = Ranker.matches(release(title), dune)
+        assertTrue(fits("Дюна: Часть вторая / Dune: Part Two (2024) BDRip 1080p | D"))
+        assertFalse(fits("Дюна / Dune: Part One (2021) BDRip 1080p | D"))
+        assertFalse(fits("Дюна: Часть вторая / Dune: Part Two [S01] (2024) WEB-DL 1080p"))
+        assertFalse(fits("Дюна: Часть вторая (2024) MP3"))
+    }
+
+    @Test
+    fun matchesSeason() {
+        val pack = release("Разделение / Severance [S01-02] (2022-2025) WEB-DLRip | LostFilm")
+        val second = release("Разделение / Severance [S02] (2025) WEB-DL 1080p | LostFilm")
+        assertTrue(Ranker.matches(pack, severance, 1))
+        assertFalse(Ranker.matches(second, severance, 1))
+        assertEquals(listOf(1, 2), Ranker.seasons(listOf(pack, second), severance))
+    }
+
+    @Test
+    fun hidesWithReasonAndPicksBest() {
+        val name = "Дюна: Часть вторая / Dune: Part Two (2024)"
+        val best = release("$name BDRip 1080p | D", seeds = 40)
+        val unknownVoice = release("$name BDRip 1080p", seeds = 400)
+        val ranked = Ranker.rank(
+            listOf(
+                unknownVoice,
+                release("$name BDRip 720p | D", seeds = 900),
+                best,
+                release("$name UHD BDRemux 2160p | D", 69.35),
+                release("$name TS 1080p | D", seeds = 999),
+                release("$name WEB-DL 1080p | D", seeds = 0),
+                release("$name WEB-DL 1080p | Original"),
+            ),
+            Preferences(),
+        )
+        assertEquals(best, ranked.best)
+        assertEquals(unknownVoice, ranked.shown[1])
+        assertEquals(
+            setOf(HiddenReason.CAM, HiddenReason.NO_SEEDS, HiddenReason.VOICE, HiddenReason.SIZE),
+            ranked.hidden.keys,
+        )
+        assertEquals(4, ranked.hiddenCount)
+    }
+
+    @Test
+    fun sameHashIsOneRelease() {
+        val title = "Дюна: Часть вторая / Dune: Part Two (2024) BDRip 1080p | D"
+        val ranked = Ranker.rank(listOf(release(title, seeds = 1, link = "magnet:a"), release(title, seeds = 7, link = "magnet:a")), Preferences())
+        assertEquals(listOf(7), ranked.shown.map { it.torrent.seeds })
+    }
+}
