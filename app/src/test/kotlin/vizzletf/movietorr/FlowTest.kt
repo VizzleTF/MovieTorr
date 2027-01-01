@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], qualifiers = "ru")
 class FlowTest {
     private val hash = "a".repeat(40)
     private var wikidataIsUp = true

@@ -27,4 +27,4 @@ tap 'More'; sleep 1; shot more
 adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1; adb shell am start -n $A; sleep 2; shot home
 tap 'Settings'; sleep 2; shot settings
 adb shell dumpsys activity activities | grep -m3 mResumed
-adb logcat -d -s AndroidRuntime:E | tail -40
+adb logcat -d -s AndroidRuntime:E MovieTorr:V | tail -60

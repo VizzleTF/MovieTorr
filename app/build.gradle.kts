@@ -55,6 +55,10 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
+tasks.withType<Test>().configureEach {
+    testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+}
+
 dependencies {
     implementation(project(":core"))
     implementation(platform(libs.compose.bom))

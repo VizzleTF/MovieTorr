@@ -31,7 +31,7 @@ object Ranker {
         val years = release.years
         val year = movie.year
         if (years != null && year != null) {
-            val fits = if (movie.isSeries) years.last >= year - 1 else years.first in year - 1..year + 1
+            val fits = if (movie.isSeries) years.last >= year - 1 else years.first == years.last && years.first in year - 1..year + 1
             if (!fits) return false
         }
         return season == null || release.seasons == null || season in release.seasons

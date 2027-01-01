@@ -65,9 +65,8 @@ jobs:
       - name: Titles
         continue-on-error: true
         run: |
-          for q in "Дюна|Dune|2021|1" "Разделение|Severance|2022|2" "Анора|Anora|2024|1" "Новобранец|The Rookie|2018|2" "Конклав|Conclave|2024|1" "Одни из нас|The Last of Us|2023|2"; do
-            IFS='|' read t o y s <<< "$q"
-            curl -sS -m 20 -A "MovieTorr/2" -G "https://jac.red/api/v2.0/indexers/all/results" --data-urlencode "Query=$t" --data-urlencode "title=$t" --data-urlencode "title_original=$o" -d "year=$y" -d "is_serial=$s" | jq -r '.Results[] | "TITLE\t\(.Tracker)\t\(.Title)"' | awk 'NR%4==1' | head -40
+          for ua in "MovieTorr/2.0.0-dev.1" "okhttp/5.5.1" "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36"; do
+            curl -sS -m 20 -A "$ua" -w "\nWD $ua: %{http_code}\n" "https://www.wikidata.org/w/api.php?format=json&action=query&list=search&srlimit=1&srprop=&srsearch=haswbstatement:P345=tt15239678" | head -c 600; echo
           done
           for h in jac.red jacred.su jac.black; do curl -sS -m 20 -o /dev/null -w "HOST $h %{http_code} %{size_download}\n" -A "MovieTorr/2" "https://$h/api/v2.0/indexers/all/results?Query=Anora"; done
       - run: ./gradlew :app:assembleDebug

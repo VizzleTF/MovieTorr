@@ -1,5 +1,6 @@
 package vizzletf.movietorr
 
+import android.util.Log
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -33,10 +34,16 @@ class Net : Http {
     }
 
     private suspend fun call(request: Request.Builder): String = runInterruptible(Dispatchers.IO) {
-        client.newCall(request.build()).execute().use { response ->
-            if (!response.isSuccessful) throw HttpException(response.code)
-            // a shared link can point at a file of any size
-            response.peekBody(MAX_BODY).string()
+        val built = request.build()
+        try {
+            client.newCall(built).execute().use { response ->
+                if (!response.isSuccessful) throw HttpException(response.code)
+                // a shared link can point at a file of any size
+                response.peekBody(MAX_BODY).string()
+            }
+        } catch (e: IOException) {
+            Log.w("MovieTorr", "${built.url.host}: $e")
+            throw e
         }
     }
 

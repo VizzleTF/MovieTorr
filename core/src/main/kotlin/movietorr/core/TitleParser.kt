@@ -33,20 +33,23 @@ object TitleParser {
         "LostFilm", "HDrezka", "AlexFilm", "TVShows", "Red Head Sound", "RHS", "NewStudio", "Кубик в Кубе",
         "Кураж-Бамбей", "Jaskier", "Невафильм", "1WinStudio", "WStudio", "LE-Production", "BaibaKo", "ColdFilm",
         "IdeaFilm", "Amedia", "Пифагор", "Cinema Sound Production", "CPI Films", "Кириллица", "Videofilm", "ViruseProject",
-        "Ultradox", "Good People", "SDI Media", "Novamedia", "AniLibria", "AniDUB", "Flarrow Films",
+        "Ultradox", "Dubbing-Pro", "Good People", "SDI Media", "Novamedia", "AniLibria", "AniDUB", "Flarrow Films",
     ).map { it to words(Regex.escape(it)) }
 
     private val seasonsPatterns = listOf(
+        Regex("""(?<!\d)(\d{1,2})\s?[-–]\s?(\d{1,2})[xх]\d{1,3}(?!\d)"""),
         Regex("""(?<!\d)(\d{1,2})[xх]\d{1,3}(?!\d)()"""),
         Regex("""S(\d{1,2})(?:\s*[-–]\s*S?(\d{1,2}))?(?=E|\b)"""),
-        Regex("""(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?(?:-?й)?\s+(?:сезоны?|season)""", RegexOption.IGNORE_CASE),
-        Regex("""(?:сезоны?|season)\s*:?\s*(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?""", RegexOption.IGNORE_CASE),
+        Regex("""(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?(?:-?й)?\s+(?:сезон[ыи]?|season)""", RegexOption.IGNORE_CASE),
+        Regex("""(?:сезон[ыи]?|season)\s*:?\s*(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?""", RegexOption.IGNORE_CASE),
     )
     private val episodesPatterns = listOf(
         Regex("""(?<!\d)\d{1,2}[xх](\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(?!\d)(?:\s*(?:из|of)\s*(\d{1,3}))?"""),
         Regex("""S\d{1,2}E(\d{1,3})(?:\s*[-–]\s*E?(\d{1,3}))?(?:\s*(?:из|of)\s*(\d{1,3}))?"""),
-        Regex("""сери[ияй]\s*:?\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(?:\s*(?:из|of)\s*(\d{1,3}))?""", RegexOption.IGNORE_CASE),
-        Regex("""(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?\s*сери[ияй](?:\s*(?:из|of)\s*(\d{1,3}))?""", RegexOption.IGNORE_CASE),
+        Regex("""сер(?:и[ияй]|і[їйя])\s*:?\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(?:\s*(?:из|of)\s*(\d{1,3}))?""", RegexOption.IGNORE_CASE),
+        // "10 серий" is a count, "10 серия" is a number
+        Regex("""(?<![\d–-])(?<![–-]\s)()(\d{1,3})\s*сер(?:ий|ій)(?:\s*(?:из|of|з)\s*(\d{1,3}))?""", RegexOption.IGNORE_CASE),
+        Regex("""(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?\s*сер(?:и[ияй]|і[їйя])(?:\s*(?:из|of)\s*(\d{1,3}))?""", RegexOption.IGNORE_CASE),
         Regex("""[\[(](\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?\s*(?:из|of)\s*(\d{1,3})"""),
     )
 
@@ -116,7 +119,7 @@ object TitleParser {
     }
 
     private fun range(from: String, to: String): IntRange {
-        val first = from.toInt()
+        val first = from.toIntOrNull() ?: 1
         return first..(to.toIntOrNull()?.takeIf { it >= first } ?: first)
     }
 }

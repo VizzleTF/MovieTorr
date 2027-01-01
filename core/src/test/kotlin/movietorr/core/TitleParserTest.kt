@@ -121,6 +121,21 @@ class TitleParserTest {
     }
 
     @Test
+    fun seasonsAndEpisodesAsWrittenOnTrackers() {
+        fun check(title: String, seasons: IntRange, episodes: IntRange?) = parse(title).let {
+            assertEquals(title, seasons, it.seasons)
+            assertEquals(title, episodes, it.episodes)
+        }
+        check("Разделение / Severance [01-02x01-12 из 19] (2022-2025) WEB-DLRip | LostFilm", 1..2, 1..12)
+        check("Разделение (2 сезон: 10 серий из 10) / Severance / 2025 / ПМ / WEB-DL (2160p)", 2..2, 1..10)
+        check("Поділ / Розрив / Severance (Сезони 1-2) (2022-2025) WEB-DLRip Ukr/Eng", 1..2, null)
+        check("Новобранець (Сезон 4, серії 14-22) / The Rookie (Season 4, episodes 14-22) (2022) WEB-DL 1080p", 4..4, 14..22)
+        check("Новичок (Новобранец) (1-8 сезоны: 1-144 серии из 144) / The Rookie / 2018-2026 / ПМ / WEB-DLRip", 1..8, 1..144)
+        check("Разделение / Severance / 2 сезон 8 серия [2022]", 2..2, 8..8)
+        check("Разделение (2 сезон) [+10 серия] [Ultradox] [400p]", 2..2, 10..10)
+    }
+
+    @Test
     fun notVideo() {
         listOf(
             "Одни из нас / The Last of Us - Dilogy (2023-2025) PC | RePack от SEREGA-LUS",
