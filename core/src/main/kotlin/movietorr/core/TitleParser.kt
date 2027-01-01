@@ -11,7 +11,7 @@ object TitleParser {
         Regex("""(?<![\p{L}\d])(?:$pattern)(?![\p{L}\d])""", RegexOption.IGNORE_CASE)
 
     // case matters: "ts" and "tc" are ordinary letters in names
-    private val cam = Regex("""(?<![\p{L}\d])(?:TS|TC|HDTS|HDTC|CAM|HDCAM|CAMRip|TSRip|TeleSync|TELESYNC|Telecine|HDTSRip)(?![\p{L}\d])""")
+    private val cam = Regex("""(?<![\p{L}\d])(?:TS|TC|CAM|(?i:HDTS|HDTC|HDCAM|CAMRip|TSRip|TeleSync|Telecine|HDTSRip))(?![\p{L}\d])""")
     private val sources = listOf(
         Source.REMUX to words("""(?:BD|UHD|WEB-?DL|HDTV|DVD)?[- ]?Remux"""),
         Source.WEB_RIP to words("""WEB-?DL-?Rip(?:-\w+)?|WEB-?Rip(?:-\w+)?"""),
@@ -23,7 +23,9 @@ object TitleParser {
     private val resolution = Regex("""(?<!\d)(2160|1440|1080|720|576|540|480)\s?[pрiх]""", RegexOption.IGNORE_CASE)
     private val ultraHd = words("4K|UHD")
     private val hdr = words("""HDR(?:10)?\+?|Dolby Vision|DV""")
-    private val notVideo = words("""PC|MP3|FLAC|PDF|FB2|EPUB|Soundtrack|OST|Nintendo Switch|PS[345]|Repack|RePack|Android|CBR""")
+    private val notVideo = words("""PC|PDF|FB2|EPUB|Soundtrack|OST|Nintendo Switch|PS[345]|Repack|RePack|Android|CBR""")
+
+    private val music = words("MP3|FLAC")
 
     private val dub = words("""D|Dub|DUB|Дубляж|дублированный|ДБ|Лицензия|iTunes""")
     private val multi = words("""P|P1|P2|MVO|DVO|ПМ|ЛМ|ПД|ЛД|многоголос\p{L}*|двухголос\p{L}*""")
@@ -39,10 +41,12 @@ object TitleParser {
     private val seasonsPatterns = listOf(
         Regex("""(?<!\d)(\d{1,2})\s?[-–]\s?(\d{1,2})[xх]\d{1,3}(?!\d)"""),
         Regex("""(?<!\d)(\d{1,2})[xх]\d{1,3}(?!\d)()"""),
-        Regex("""S(\d{1,2})(?:\s*[-–]\s*S?(\d{1,2}))?(?=E|\b)"""),
+        Regex("""(?<![\p{L}\d])S(\d{1,2})(?:\s*[-–]\s*S?(\d{1,2}))?(?=E|\b)"""),
         Regex("""(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?(?:-?й)?\s+(?:сезон[ыи]?|season)""", RegexOption.IGNORE_CASE),
-        Regex("""(?:сезон[ыи]?|season)\s*:?\s*(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?""", RegexOption.IGNORE_CASE),
     )
+    private val seasonWord = Regex("""(?:сезон[ыи]?|season)\s*:?\s*(\d{1,2})(?!\d|\s*сер(?:ий|ій))(?:\s*[-–]\s*(\d{1,2}))?""", RegexOption.IGNORE_CASE)
+    // "Open Season 2" is a film
+    private val seasonWordApart = Regex("""(?:^|[(\[/|,.;:+–—-])\s*""" + seasonWord.pattern, RegexOption.IGNORE_CASE)
     private val episodesPatterns = listOf(
         Regex("""(?<!\d)\d{1,2}[xх](\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(?!\d)(?:\s*(?:из|of)\s*(\d{1,3}))?"""),
         Regex("""S\d{1,2}E(\d{1,3})(?:\s*[-–]\s*E?(\d{1,3}))?(?:\s*(?:из|of)\s*(\d{1,3}))?"""),
@@ -60,7 +64,8 @@ object TitleParser {
         val tail = if (yearAt != null) title.substring(yearAt.range.last + 1) else title
 
         val isCam = cam.containsMatchIn(tail)
-        val isOther = notVideo.containsMatchIn(title)
+        val isOther = notVideo.containsMatchIn(title) ||
+            (music.containsMatchIn(title) && sources.none { (_, regex) -> regex.containsMatchIn(title) } && !resolution.containsMatchIn(title))
         val source = when {
             isOther -> null
             isCam -> Source.CAM
@@ -91,7 +96,7 @@ object TitleParser {
             hdr = hdr.containsMatchIn(tail),
             voices = voices,
             studios = studios,
-            seasons = seasonsPatterns.firstNotNullOfOrNull { it.find(title) }
+            seasons = (seasonsPatterns + if (torrent.isSeries == true) seasonWord else seasonWordApart).firstNotNullOfOrNull { it.find(title) }
                 ?.let { range(it.groupValues[1], it.groupValues[2]) },
             episodes = episodes?.let { range(it.groupValues[1], it.groupValues[2]) },
             episodesTotal = episodes?.groupValues?.get(3)?.toIntOrNull(),

@@ -1,6 +1,5 @@
 package vizzletf.movietorr
 
-import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -11,6 +10,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import movietorr.core.AddResult
 import movietorr.core.Http
+import movietorr.core.Movie
+import movietorr.core.Watch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -26,6 +27,8 @@ import org.robolectric.annotation.Config
 class FlowTest {
     private val hash = "a".repeat(40)
     private var wikidataIsUp = true
+    private var serverIsUp = true
+    private var source = "BDRip"
 
     private val http = object : Http {
         override suspend fun get(url: String, headers: Map<String, String>): String = when {
@@ -34,13 +37,17 @@ class FlowTest {
             "wbgetentities" in url -> """{"entities":{"Q1":{"labels":{"ru":{"value":"Дюна"},"en":{"value":"Dune"}},"claims":{
                 "P31":[{"mainsnak":{"datavalue":{"value":{"id":"Q11424"}}}}],
                 "P577":[{"mainsnak":{"datavalue":{"value":{"time":"+2021-09-15T00:00:00Z"}}}}]}}}}"""
-            "jac.red" in url -> """{"Results":[{"Tracker":"rutor","Title":"Дюна / Dune (2021) BDRip 1080p | D","Size":9663676416,
+            "jac.red" in url -> """{"Results":[{"Tracker":"rutor","Title":"Дюна / Dune (2021) $source 1080p | D","Size":9663676416,
                 "Seeders":12,"MagnetUri":"magnet:?xt=urn:btih:$hash"}]}"""
             else -> throw IOException("no answer")
         }
 
         override suspend fun post(url: String, json: String, headers: Map<String, String>): String =
-            if ("\"list\"" in json) "[]" else """{"hash":"$hash","stat":3}"""
+            when {
+                !serverIsUp -> throw IOException("away from home")
+                "\"list\"" in json -> "[]"
+                else -> """{"hash":"$hash","stat":3}"""
+            }
     }
 
     @Before
@@ -49,8 +56,13 @@ class FlowTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun model() = MainViewModel(ApplicationProvider.getApplicationContext<Application>(), http).apply {
-        change(Settings(ready = true, torrServer = "http://box:8090"))
+    private val app get() = ApplicationProvider.getApplicationContext<MovieTorr>()
+    private val now get() = app.store.saved.value
+
+    private fun model(): MainViewModel {
+        app.http = http
+        app.parsing = Dispatchers.Unconfined
+        return MainViewModel(app).apply { change(Settings(ready = true, torrServer = "http://box:8090")) }
     }
 
     @Test
@@ -65,11 +77,11 @@ class FlowTest {
 
         model.send(best)
         assertEquals(SendState.Done(AddResult.SAVED, hash), model.state.value.sends[best.torrent.key])
-        assertEquals(hash, model.state.value.recents.single().sent!!.hash)
+        assertEquals(hash, model.state.value.saved.recents.single().sent!!.hash)
 
         model.undo(best)
         assertTrue(model.state.value.sends.isEmpty())
-        assertEquals(null, model.state.value.recents.single().sent)
+        assertEquals(null, model.state.value.saved.recents.single().sent)
 
         assertTrue(model.leaveOrBack())
         assertEquals(Screen.Home, model.state.value.screen)
@@ -97,5 +109,49 @@ class FlowTest {
         assertEquals(Screen.Choose("Дюна", failed = true), model.state.value.screen)
         model.findAsIs("Дюна")
         assertEquals(1, model.state.value.search!!.releases.size)
+    }
+
+    @Test
+    fun filmThatIsNotOutIsWaitedFor() = runTest {
+        source = "TS"
+        val model = model()
+        model.find("Дюна")
+        model.await()
+        assertEquals("Q1", now.watches.single().movie.id)
+
+        source = "WEB-DL"
+        app.watcher.check()
+        assertEquals("checked a moment ago", null, now.watches.single().news)
+        app.store.update { saved -> saved.copy(watches = saved.watches.map { it.copy(checkedAt = 0) }) }
+        app.watcher.check()
+        assertTrue("WEB-DL" in now.watches.single().news!!)
+
+        model.openWatch(now.watches.single().key)
+        assertEquals(Screen.Results, model.state.value.screen)
+        assertEquals(emptyList<Any>(), now.watches)
+    }
+
+    @Test
+    fun releaseIsSentWhenTheServerIsBack() = runTest {
+        serverIsUp = false
+        val model = model()
+        model.find("Дюна")
+        val best = model.state.value.search!!.releases.single()
+        model.send(best)
+        assertTrue((model.state.value.sends[best.torrent.key] as SendState.Failed).isSilent)
+        model.sendLater(best)
+        assertTrue(model.state.value.isQueued(best.torrent))
+
+        serverIsUp = true
+        app.sender.flush()
+        assertEquals(emptyList<Any>(), now.queue)
+        assertEquals(hash, now.recents.single().sent!!.hash)
+    }
+
+    @Test
+    fun savedDataSurvivesARestart() {
+        val watch = Watch(Movie("Q1", "Дюна"), season = 2, news = "x")
+        app.store.update { it.copy(settings = Settings(ready = true, torrServer = "http://box"), watches = listOf(watch)) }
+        assertEquals(now, Store(app).saved.value)
     }
 }

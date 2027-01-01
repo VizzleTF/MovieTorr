@@ -151,4 +151,32 @@ class TitleParserTest {
         assertEquals(2017..2017, film.years)
         assertEquals(listOf("Бегущий по лезвию 2049", "Blade Runner 2049"), film.names)
     }
+
+    @Test
+    fun soundFormatDoesNotHideAFilm() {
+        val film = parse("Дюна: Часть вторая / Dune: Part Two (2024) BDRip 1080p | D | FLAC")
+        assertEquals(Source.BDRIP, film.source)
+        assertFalse(parse("Hans Zimmer - Dune (2021) FLAC").isVideo)
+    }
+
+    @Test
+    fun cameraInAnyCase() {
+        listOf("Telesync 1080p", "CamRip", "TS", "HDTS").forEach {
+            assertEquals(it, Source.CAM, parse("Анора / Anora (2024) $it | D").source)
+        }
+    }
+
+    @Test
+    fun filmIsNotASeries() {
+        assertFalse(parse("Анора / Anora (2024) BDRip 1080p DTS5.1 | D").isSeries)
+        assertFalse(parse("Сезон охоты 2 / Open Season 2 (2008) BDRip").isSeries)
+    }
+
+    @Test
+    fun seasonWordAfterTheNameOfASeries() {
+        fun seasons(title: String) = TitleParser.parse(Torrent(listOf("RuTor"), title, "magnet:x", null, 1, isSeries = true)).seasons
+        assertEquals(2..2, seasons("Severance Season 2 Complete 1080p WEB-DL"))
+        assertEquals(2..2, seasons("Разделение / Severance (2025) Сезон 2 WEB-DL 1080p | D"))
+        assertEquals(null, seasons("Разделение (2024) Весь сезон 8 серий WEB-DL 1080p"))
+    }
 }

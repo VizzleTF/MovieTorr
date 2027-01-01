@@ -1,5 +1,6 @@
 package vizzletf.movietorr
 
+import android.app.Application
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -10,8 +11,10 @@ import movietorr.core.AddResult
 import movietorr.core.GB
 import movietorr.core.Movie
 import movietorr.core.Release
+import movietorr.core.ServerFile
 import movietorr.core.TitleParser
 import movietorr.core.Torrent
+import movietorr.core.Watch
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -24,7 +27,7 @@ import vizzletf.movietorr.ui.App
 /** Pictures of every screen on made-up data, in app/build/outputs/roborazzi. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "ru-w393dp-h852dp-xhdpi")
+@Config(application = Application::class, sdk = [36], qualifiers = "ru-w393dp-h852dp-xhdpi")
 class ScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
@@ -33,7 +36,7 @@ class ScreenshotTest {
 
     private val dune = Movie("Q1", "Дюна: Часть вторая", "Dune: Part Two", 2024, minutes = 166)
     private val severance = Movie("Q2", "Разделение", "Severance", 2022, isSeries = true, seasons = 2)
-    private val ready = UiState(Settings(ready = true, torrServer = "http://192.168.1.2:8090"))
+    private val ready = UiState(Saved(Settings(ready = true, torrServer = "http://192.168.1.2:8090")))
     private val noon = 1_798_800_000_000
 
     @Before
@@ -76,7 +79,17 @@ class ScreenshotTest {
     @Test
     fun home() = shoot(
         "home",
-        ready.copy(recents = listOf(Recent(dune, noon, Sent(films[0].torrent.title, "a", noon)), Recent(severance, noon))),
+        ready.copy(
+            saved = ready.saved.copy(
+                recents = listOf(Recent(dune, noon, Sent(films[0].torrent.title, "a", noon)), Recent(severance, noon)),
+                watches = listOf(
+                    Watch(severance, 3, checkedAt = noon),
+                    Watch(dune, news = films[0].torrent.title, isDone = true),
+                ),
+                queue = listOf(Queued(films[1].torrent, dune)),
+            ),
+            hasNotifications = false,
+        ),
     )
 
     @Test
@@ -97,20 +110,35 @@ class ScreenshotTest {
     @Test
     fun resultsFailed() = shoot(
         "results-failed",
-        film.copy(sends = mapOf(films[0].torrent.key to SendState.Failed(R.string.server_silent))),
+        film.copy(sends = mapOf(films[0].torrent.key to SendState.Failed(R.string.server_silent, isSilent = true))),
     )
 
     @Test
-    fun resultsDark() = shoot("results-dark", film.copy(settings = ready.settings.copy(theme = ThemeMode.DARK)))
+    fun resultsDark() = shoot("results-dark", film.copy(saved = Saved(ready.settings.copy(theme = ThemeMode.DARK))))
 
     @Test
     fun onlyCam() = shoot("only-cam", film.copy(search = film.search!!.copy(releases = films.filter { "TS" in it.torrent.title })))
 
     @Test
+    fun waiting() = shoot("waiting", film.copy(saved = ready.saved.copy(watches = listOf(Watch(dune, checkedAt = noon))), search = film.search!!.copy(releases = emptyList())))
+
+    @Test
+    fun asIs() = shoot("as-is", film.copy(search = film.search!!.copy(movie = null)))
+
+    @Test
+    fun missing() = shoot("missing", film.copy(missing = Helper.TORRENTS))
+
+    @Test
     fun silent() = shoot("silent", film.copy(search = film.search!!.copy(releases = emptyList(), isSilent = true)))
 
     @Test
-    fun details() = shoot("details", film.copy(stack = film.stack + Screen.Details(films[1])))
+    fun details() = shoot(
+        "details",
+        film.copy(
+            stack = film.stack + Screen.Details(films[1]),
+            files = Files(films[1].torrent.key, listOf(ServerFile(1, "Dune.Part.Two.2024/Dune.Part.Two.2024.mkv", 14 * GB))),
+        ),
+    )
 
     @Test
     fun settings() = shoot("settings", ready.copy(stack = listOf(Screen.Home, Screen.Settings)))

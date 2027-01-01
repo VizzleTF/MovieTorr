@@ -38,15 +38,21 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import movietorr.core.AddResult
+import movietorr.core.Watch
+import movietorr.core.isWhole
+import movietorr.core.lastEpisode
 import movietorr.core.HiddenReason
 import movietorr.core.Movie
 import movietorr.core.Ranked
 import movietorr.core.Release
 import vizzletf.movietorr.Actions
 import vizzletf.movietorr.Episodes
+import vizzletf.movietorr.Helper
+import vizzletf.movietorr.Order
 import vizzletf.movietorr.R
 import vizzletf.movietorr.Search
 import vizzletf.movietorr.SendState
+import vizzletf.movietorr.Sieve
 import vizzletf.movietorr.UiState
 
 @Composable
@@ -87,7 +93,7 @@ private fun LazyListScope.top(
     val movie = search.movie
     item { BackBar(if (movie == null) search.text else null, actions::back) }
     if (movie != null) item { MovieHead(movie, actions) }
-    state.recents.firstOrNull { it.movie.id == movie?.id }?.let { recent ->
+    state.saved.recents.firstOrNull { it.movie.id == movie?.id }?.let { recent ->
         val sent = recent.sent
         // the release card itself already says so for what was sent just now
         if (sent != null && state.sends.values.none { it is SendState.Done && it.hash == sent.hash }) {
@@ -95,7 +101,10 @@ private fun LazyListScope.top(
                 Panel(Modifier.padding(bottom = 12.dp)) {
                     Quiet(stringResource(R.string.sent_before, dateWords(sent.at)))
                     Text(sent.title, fontSize = 15.sp, lineHeight = 20.sp)
-                    QuietButton(stringResource(R.string.remove), Modifier.fillMaxWidth()) { actions.forget(recent) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        QuietButton(stringResource(R.string.send_again), Modifier.weight(1f)) { actions.sendAgain(recent) }
+                        QuietButton(stringResource(R.string.remove), Modifier.weight(1f)) { actions.forget(recent) }
+                    }
                 }
             }
         }
@@ -119,22 +128,33 @@ private fun LazyListScope.top(
                 if (asksSeason) Strong(stringResource(R.string.which_season))
                 Chips {
                     seasons.forEach { number ->
-                        Chip(stringResource(R.string.season, number), search.season == number) { actions.season(number) }
+                        val name = if (number > search.lastOut) R.string.season_ahead else R.string.season
+                        Chip(stringResource(name, number), search.season == number, Role.RadioButton) { actions.season(number) }
                     }
                 }
             }
         }
     }
+    if (movie == null && search.releases.isNotEmpty()) item { SieveChips(search.sieve, actions) }
     if (movie == null || asksSeason) return
     val best = ranked.best
-    item {
-        if (best != null) {
-            ReleaseCard(state, best, actions, stringResource(R.string.best), withDetails = true)
-        } else {
-            NothingSuits(ranked)
+    val watch = state.watch
+    if (best == null) {
+        item { NothingSuits(state, search, ranked, watch, actions) }
+        return
+    }
+    item { ReleaseCard(state, best, actions, stringResource(R.string.best), withDetails = true) }
+    if (watch != null) {
+        item { Panel(Modifier.padding(top = 12.dp)) { Waiting(watch, actions) } }
+    } else if (search.season != null && search.movie?.isOver == false && ranked.shown.maxBy { it.lastEpisode }.let { it.lastEpisode > 0 && !it.isWhole }) {
+        item {
+            Panel(Modifier.padding(top = 12.dp)) {
+                Quiet(stringResource(R.string.wait_episodes_text))
+                QuietButton(stringResource(R.string.wait_episodes), Modifier.fillMaxWidth(), onClick = actions::await)
+            }
         }
     }
-    item { FilterChips(state, search, actions) }
+    item { Box(Modifier.padding(top = 10.dp)) { FilterChips(state, search, actions) } }
 }
 
 private fun LazyListScope.list(
@@ -148,7 +168,7 @@ private fun LazyListScope.list(
     val others = if (search.movie == null) ranked.shown else ranked.shown.drop(1)
     if (others.isNotEmpty()) {
         item { Label(stringResource(if (search.movie == null) R.string.all_releases else R.string.others)) }
-        releases(others, actions)
+        releases(others, actions, hasFilm = search.movie != null)
     } else if (search.movie == null && !search.isSilent) {
         item { Panel { Strong(stringResource(R.string.none_at_all)) } }
     }
@@ -156,7 +176,7 @@ private fun LazyListScope.list(
         item {
             Box(Modifier.padding(top = 14.dp, bottom = 4.dp)) {
                 ListRow(
-                    stringResource(R.string.hidden, ranked.hiddenCount),
+                    stringResource(if (showHidden) R.string.hide_hidden else R.string.hidden, ranked.hiddenCount),
                     ranked.hidden.map { (reason, found) -> "${reason.word()}: ${found.size}" }.joinToString(),
                     index = 0,
                     count = 1,
@@ -173,9 +193,11 @@ private fun LazyListScope.list(
     }
 }
 
-private fun LazyListScope.releases(found: List<Release>, actions: Actions) =
+/** Without a film the releases differ in what they are, so the rows keep the whole titles. */
+private fun LazyListScope.releases(found: List<Release>, actions: Actions, hasFilm: Boolean = true) =
     itemsIndexed(found, key = { _, release -> release.torrent.key }) { index, release ->
-        ListRow(release.headline(), release.facts(), index, found.size, onClick = { actions.details(release) })
+        val title = if (hasFilm) release.headline() else release.torrent.title
+        ListRow(title, release.facts(), index, found.size, onClick = { actions.details(release) })
     }
 
 @Composable
@@ -184,7 +206,7 @@ private fun MovieHead(movie: Movie, actions: Actions) = Row(
     horizontalArrangement = Arrangement.spacedBy(12.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    FilmMark(Modifier.size(54.dp, 80.dp))
+    Poster(movie, Modifier.size(54.dp, 80.dp))
     Column(Modifier.weight(1f)) {
         Text(movie.name, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
         Quiet(movie.facts())
@@ -205,14 +227,55 @@ private fun Silent(actions: Actions) = Panel {
     MainButton(stringResource(R.string.retry), Modifier.padding(top = 8.dp), onClick = actions::retry)
 }
 
+/** The chips say what to wait for. */
 @Composable
-private fun NothingSuits(ranked: Ranked) = Panel {
+private fun NothingSuits(state: UiState, search: Search, ranked: Ranked, watch: Watch?, actions: Actions) = Panel {
+    val season = search.season
     when {
+        season != null && search.lastOut in 1..<season -> Strong(stringResource(R.string.season_not_out, season))
         ranked.hiddenCount == 0 -> Strong(stringResource(R.string.none_at_all))
         ranked.hidden.keys == setOf(HiddenReason.CAM) -> Strong(stringResource(R.string.only_cam))
         else -> Strong(stringResource(R.string.none_yet))
     }
-    if (ranked.hiddenCount > 0) Quiet(stringResource(R.string.none_text))
+    if (watch == null) Quiet(stringResource(R.string.wait_offer))
+    FilterChips(state, search, actions)
+    if (watch == null) MainButton(stringResource(R.string.wait), onClick = actions::await) else Waiting(watch, actions)
+}
+
+@Composable
+private fun Waiting(watch: Watch, actions: Actions) {
+    val isAboutEpisodes = watch.episode > 0
+    Strong(stringResource(if (isAboutEpisodes) R.string.waiting_episodes else R.string.waiting_film))
+    Quiet(watch.facts())
+    QuietButton(
+        stringResource(if (isAboutEpisodes) R.string.stop_telling else R.string.stop_waiting),
+        Modifier.fillMaxWidth(),
+        onClick = actions::stopWaiting,
+    )
+}
+
+@Composable
+private fun SieveChips(sieve: Sieve, actions: Actions) = Column(Modifier.padding(bottom = 8.dp)) {
+    Quiet(stringResource(R.string.sorting))
+    Chips {
+        Order.entries.forEach { order ->
+            val name = when (order) {
+                Order.SEEDS -> R.string.by_seeds
+                Order.SIZE -> R.string.by_size
+                Order.DATE -> R.string.by_date
+            }
+            Chip(stringResource(name), sieve.order == order, Role.RadioButton) { actions.sieve(sieve.copy(order = order)) }
+        }
+    }
+    Quiet(stringResource(R.string.showing))
+    Chips {
+        listOf(false to R.string.only_films, true to R.string.only_series).forEach { (isSeries, name) ->
+            Chip(stringResource(name), sieve.isSeries == isSeries) { on -> actions.sieve(sieve.copy(isSeries = isSeries.takeIf { on })) }
+        }
+        listOf(30 to R.string.in_month, 365 to R.string.in_year).forEach { (days, name) ->
+            Chip(stringResource(name), sieve.days == days) { on -> actions.sieve(sieve.copy(days = days.takeIf { on })) }
+        }
+    }
 }
 
 @Composable
@@ -220,19 +283,20 @@ private fun FilterChips(state: UiState, search: Search, actions: Actions) {
     val preferences = state.settings.preferences
     val filters = search.filters
     val isSeries = search.movie?.isSeries == true
-    Box(Modifier.padding(top = 10.dp)) {
-        Chips {
-            Chip(
-                if (isSeries) stringResource(R.string.up_to_gb_episode, preferences.maxEpisodeGb)
-                else stringResource(R.string.up_to_gb, preferences.maxFilmGb),
-                filters.size,
-            ) { actions.filters(filters.copy(size = it)) }
-            Chip(
-                preferences.voices.singleOrNull()?.word() ?: stringResource(R.string.my_voices),
-                filters.voice,
-            ) { actions.filters(filters.copy(voice = it)) }
-            Chip(stringResource(R.string.only_hdr), filters.hdrOnly) { actions.filters(filters.copy(hdrOnly = it)) }
+    Chips {
+        Chip(
+            if (isSeries) stringResource(R.string.up_to_gb_episode, preferences.maxEpisodeGb)
+            else stringResource(R.string.up_to_gb, preferences.maxFilmGb),
+            filters.size,
+        ) { actions.filters(filters.copy(size = it)) }
+        Chip(
+            preferences.voices.singleOrNull()?.word() ?: stringResource(R.string.my_voices),
+            filters.voice,
+        ) { actions.filters(filters.copy(voice = it)) }
+        Chip(stringResource(R.string.from_resolution, preferences.resolution), filters.resolution) {
+            actions.filters(filters.copy(resolution = it))
         }
+        Chip(stringResource(R.string.only_hdr), filters.hdrOnly) { actions.filters(filters.copy(hdrOnly = it)) }
     }
 }
 
@@ -267,21 +331,30 @@ fun ReleaseCard(state: UiState, release: Release, actions: Actions, caption: Str
         )
         else -> Unit
     }
-    if (state.hasServer && send !is SendState.Done) {
-        MainButton(
+    val isQueued = state.isQueued(release.torrent)
+    if (isQueued) Quiet(stringResource(R.string.queue_text))
+    when {
+        !state.hasServer -> MainButton(stringResource(R.string.open_magnet), Modifier.padding(top = 8.dp)) { actions.openMagnet(release) }
+        isQueued -> QuietButton(stringResource(R.string.cancel_queued), Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            actions.cancelQueued(release.torrent.key)
+        }
+        send !is SendState.Done -> MainButton(
             stringResource(if (send == SendState.Working) R.string.sending else R.string.to_server),
             Modifier.padding(top = 8.dp),
             enabled = send != SendState.Working,
         ) { actions.send(release) }
     }
-    if (!state.hasServer) {
-        MainButton(stringResource(R.string.open_magnet), Modifier.padding(top = 8.dp)) { actions.openMagnet(release) }
+    if (send is SendState.Failed && send.isSilent && !isQueued) {
+        QuietButton(stringResource(R.string.send_later), Modifier.fillMaxWidth()) { actions.sendLater(release) }
     }
     Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (state.hasServer) {
-            QuietButton(stringResource(R.string.watch_here), Modifier.weight(1.3f), enabled = send != SendState.Working) {
-                actions.watch(release)
-            }
+            val isOpening = state.opening == release.torrent.key
+            QuietButton(
+                stringResource(if (isOpening) R.string.opening else R.string.watch_here),
+                Modifier.weight(1.3f),
+                enabled = send != SendState.Working && !isOpening,
+            ) { actions.watch(release) }
         }
         if (send is SendState.Done && send.result != AddResult.ALREADY_THERE) {
             QuietButton(stringResource(R.string.undo), Modifier.weight(1f)) { actions.undo(release) }
@@ -306,9 +379,10 @@ private fun MoreButton(release: Release, actions: Actions, withDetails: Boolean,
         )
         if (withDetails) entry(stringResource(R.string.release_details), actions::details)
         if (withMagnet) entry(stringResource(R.string.open_magnet), actions::openMagnet)
-        entry(stringResource(R.string.copy_magnet), actions::copyMagnet)
+        // a link to a .torrent file may carry the key of the reader's own Jackett
+        if (release.torrent.magnet != null) entry(stringResource(R.string.copy_magnet), actions::copyMagnet)
         if (release.torrent.hash != null) entry(stringResource(R.string.copy_hash), actions::copyHash)
-        entry(stringResource(R.string.share), actions::shareMagnet)
+        if (release.torrent.magnet != null) entry(stringResource(R.string.share), actions::shareMagnet)
         if (release.torrent.url.isNotEmpty()) {
             entry(stringResource(R.string.tracker_page), actions::openPage)
         }
@@ -323,6 +397,28 @@ fun DetailsScreen(state: UiState, release: Release, actions: Actions) = Page {
         Panel(Modifier.padding(top = 14.dp)) {
             Text(release.torrent.title, fontSize = 15.sp, lineHeight = 21.sp)
             Quiet((release.torrent.trackers + release.torrent.date).filter { it.isNotEmpty() }.joinToString())
+        }
+    }
+    if (!state.hasServer) return@Page
+    val files = state.files?.takeIf { it.key == release.torrent.key }
+    val list = files?.list
+    if (list == null) {
+        item {
+            QuietButton(
+                stringResource(if (files == null) R.string.show_files else R.string.opening),
+                Modifier.fillMaxWidth().padding(top = 14.dp),
+                enabled = files == null,
+            ) { actions.showFiles(release) }
+        }
+        return@Page
+    }
+    item { Label(stringResource(R.string.files)) }
+    item {
+        Panel {
+            list.forEach { file ->
+                Text(file.path, fontSize = 15.sp, lineHeight = 20.sp)
+                Quiet(sizeWords(file.length))
+            }
         }
     }
 }
@@ -345,4 +441,12 @@ fun EpisodesDialog(episodes: Episodes, actions: Actions) = AlertDialog(
             }
         }
     },
+)
+
+@Composable
+fun MissingDialog(helper: Helper, actions: Actions) = AlertDialog(
+    onDismissRequest = actions::closeMissing,
+    confirmButton = { TextButton({ actions.install(helper) }) { Text(stringResource(R.string.open_fdroid)) } },
+    dismissButton = { TextButton(actions::closeMissing) { Text(stringResource(R.string.close)) } },
+    text = { Text(stringResource(helper.text)) },
 )

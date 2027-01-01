@@ -48,43 +48,11 @@ jobs:
         echo "Renaming APK file..."
         cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/MovieTorr-${{ github.ref_name }}.apk
 
-    - name: Get commit history for versioned release
-      id: get_commit_history
-      run: |
-        # Получаем версию из тега
-        VERSION=${GITHUB_REF#refs/tags/}
-        echo "version=$VERSION" >> $GITHUB_OUTPUT
-        echo "Version from tag: $VERSION"
-        
-        # Получаем историю коммитов с последнего тега
-        LATEST_TAG=$(git describe --tags --abbrev=0)
-        if git describe --tags --abbrev=0 $LATEST_TAG^ >/dev/null 2>&1; then
-          SECOND_LATEST_TAG=$(git describe --tags --abbrev=0 $LATEST_TAG^)
-          COMMIT_HISTORY=$(git log $SECOND_LATEST_TAG..$LATEST_TAG --pretty=format:"- %s")
-        else
-          COMMIT_HISTORY=$(git log --pretty=format:"- %s")
-        fi
-        
-        echo "commit_history<<EOF" >> $GITHUB_OUTPUT
-        echo "$COMMIT_HISTORY" >> $GITHUB_OUTPUT
-        echo "EOF" >> $GITHUB_OUTPUT
-
-    - name: Create Release (Versioned)
-      id: create_release_versioned
-      uses: softprops/action-gh-release@v3
+    # keeps the notes written in the release form
+    - name: Attach the APK to the release
+      uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
       with:
         tag_name: ${{ github.ref_name }}
-        name: MovieTorr ${{ steps.get_commit_history.outputs.version }}
-        body: |
-          ## 🎬 MovieTorr ${{ steps.get_commit_history.outputs.version }}
-          
-          ### 📝 Изменения в этой версии:
-          ${{ steps.get_commit_history.outputs.commit_history }}
-
-          ### 📥 Установка:
-          1. Скачайте APK файл
-          2. Разрешите установку из неизвестных источников
-          3. Установите приложение
         draft: false
         prerelease: false
         files: app/build/outputs/apk/release/MovieTorr-${{ github.ref_name }}.apk

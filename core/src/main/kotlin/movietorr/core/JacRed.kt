@@ -56,18 +56,22 @@ class JacRed(private val http: Http, ownServer: String = "") {
     private fun torrent(element: JsonElement): Torrent? {
         val item = element as? JsonObject ?: return null
         fun field(name: String) = item.text(name)?.ifBlank { null }
-        val magnet = field("MagnetUri")
+        val magnet = field("MagnetUri")?.takeIf { it.startsWith("magnet:") }
         return Torrent(
             trackers = field("Tracker").orEmpty().split(",").map { trackerName(it.trim()) },
             title = field("Title") ?: return null,
-            link = magnet ?: field("Link") ?: return null,
+            link = magnet ?: field("Link")?.takeIf(::isWeb) ?: return null,
             hash = magnet?.let { hashPattern.find(it)?.groupValues?.get(1)?.lowercase() },
-            url = field("Details").orEmpty(),
+            url = field("Details")?.takeIf(::isWeb).orEmpty(),
             sizeBytes = field("Size")?.toDoubleOrNull()?.toLong()?.takeIf { it > 0 },
             seeds = field("Seeders")?.toIntOrNull() ?: 0,
             date = field("PublishDate").orEmpty().take(10),
+            isSeries = (item["Category"] as? JsonArray)?.firstOrNull()?.let { (it as? JsonPrimitive)?.contentOrNull }
+                ?.let { it.startsWith("5") },
         )
     }
+
+    private fun isWeb(url: String) = url.startsWith("https://") || url.startsWith("http://")
 
     private fun name(server: String) = server.substringAfter("://").substringBefore("?").substringBefore("/")
 

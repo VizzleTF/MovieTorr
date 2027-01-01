@@ -27,11 +27,21 @@ class SharedTextTest {
 
     @Test
     fun nameFromPageTitle() {
-        assertEquals(NameQuery("Дюна", 2021), NameQuery.of("Фильм «Дюна» (2021) — смотреть онлайн"))
-        assertEquals(NameQuery("Dune: Part Two", 2024), NameQuery.of("Dune: Part Two (2024) - IMDb"))
-        assertEquals(NameQuery("1917", null), NameQuery.of("1917"))
-        assertEquals(NameQuery("Микки 17", 2025), NameQuery.of("Микки 17, 2025"))
-        assertEquals(NameQuery("Человек-паук", null), NameQuery.of("Человек-паук"))
+        fun last(line: String) = NameQuery.candidates(line).last()
+        assertEquals(NameQuery("Дюна", 2021), last("Фильм «Дюна» (2021) — смотреть онлайн"))
+        assertEquals(NameQuery("Dune: Part Two", 2024), last("Dune: Part Two (2024) - IMDb"))
+        assertEquals(NameQuery("1917", null), last("1917"))
+        assertEquals(NameQuery("Микки 17", 2025), last("Микки 17, 2025"))
+        assertEquals(NameQuery("Человек-паук", null), last("Человек-паук"))
+    }
+
+    @Test
+    fun wholeNameGoesFirst() {
+        fun first(line: String) = NameQuery.candidates(line).first()
+        assertEquals(NameQuery("Blade Runner 2049", null), first("Blade Runner 2049"))
+        assertEquals(NameQuery("Wonder Woman 1984", 2020), first("Wonder Woman 1984 (2020)"))
+        assertEquals(NameQuery("Отель «Гранд Будапешт»", null), first("Отель «Гранд Будапешт»"))
+        assertEquals(listOf("Джон Уик - 4"), NameQuery.candidates("Джон Уик - 4").map { it.name })
     }
 
     @Test
@@ -48,5 +58,11 @@ class SharedTextTest {
         assertEquals("Дюна & Co", PageTitle.find("""<title>x</title><meta content="Дюна &amp; Co" property="og:title">"""))
         assertEquals("Tom's", PageTitle.find("<title>\n Tom&#39;s </title>"))
         assertEquals(null, PageTitle.find("<html></html>"))
+    }
+
+    @Test
+    fun qualityAfterADashIsNotTheName() {
+        assertTrue(NameQuery("Oppenheimer", null) in NameQuery.candidates("Oppenheimer - 4K"))
+        assertTrue(NameQuery("Джон Уик - 4", null) in NameQuery.candidates("Джон Уик - 4"))
     }
 }

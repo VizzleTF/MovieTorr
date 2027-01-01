@@ -36,23 +36,38 @@ data class NameQuery(val name: String, val year: Int?) {
     companion object {
         private val quoted = Regex("""[«“"]([^»”"]{2,})[»”"]""")
         private val year = Regex("""(?<!\d)(19\d{2}|20[0-4]\d)(?!\d)""")
-        private val siteTail = Regex("""\s+[—–|•·-]\s+.*$""")
+        // "Джон Уик - 4" is a whole name, "Дюна — Кинопоиск" is not
+        private val siteTail = Regex("""\s+[—–|•·-]\s+(?!\d{1,2}(?![\p{L}\d])|(?:часть|глава|эпизод|сезон|part|chapter|episode|season)(?!\p{L})).*$""", RegexOption.IGNORE_CASE)
+        private val brackets = Regex("""\([^)]*\)|\[[^\]]*\]""")
         private val noise = Regex(
             """(?<!\p{L})(?:смотреть|онлайн|бесплатно|трейлер|рецензия|отзывы|фильм|сериал|в хорошем качестве|watch|online|trailer|review)(?!\p{L})""",
             RegexOption.IGNORE_CASE,
         )
 
-        /** "Фильм «Дюна» (2021) — смотреть онлайн" becomes "Дюна", 2021. */
-        fun of(line: String): NameQuery {
-            val foundYear = year.findAll(line).lastOrNull { it.range.first > 0 }?.value
-            val cleaned = (quoted.find(line)?.groupValues?.get(1) ?: line.replace(siteTail, ""))
-                .replace(Regex("""\([^)]*\)|\[[^\]]*\]"""), " ")
-                .let { if (foundYear != null) it.replace(Regex("""[\s,]+$foundYear\s*$"""), " ") else it }
-            val short = cleaned.replace(noise, " ").collapse()
-            return NameQuery(short.ifEmpty { line.collapse() }, foundYear?.toInt())
+        /**
+         * What a line may be called, from the whole of it to a part: a number at the end, a dash or quotes
+         * belong to some names and not to others.
+         * "Фильм «Дюна» (2021) — смотреть онлайн" ends with "Дюна", 2021.
+         */
+        fun candidates(line: String): List<NameQuery> {
+            val inBrackets = brackets.findAll(line).mapNotNull { year.find(it.value)?.value }.lastOrNull()
+            val anywhere = inBrackets ?: year.findAll(line).lastOrNull { it.range.first > 0 }?.value
+            val cut = line.replace(siteTail, "").replace(brackets, " ")
+            return listOfNotNull(
+                clean(line.replace(brackets, " ")) to inBrackets,
+                clean(cut) to inBrackets,
+                clean(if (anywhere == null) cut else cut.replace(Regex("""[\s,]+$anywhere\s*$"""), " ")) to anywhere,
+                quoted.find(line)?.let { clean(it.groupValues[1]) to anywhere },
+            )
+                .filter { it.first.isNotEmpty() }
+                .map { (name, year) -> NameQuery(name, year?.toInt()) }
+                .ifEmpty { listOf(NameQuery(line.collapse(), null)) }
+                .distinct()
         }
 
-        private fun String.collapse() = replace(Regex("""\s+"""), " ").trim(' ', ',', '.', ':', '-', '—', '/')
+        private fun clean(text: String) = text.replace(noise, " ").collapse()
+
+        private fun String.collapse() = replace(Regex("""\s+"""), " ").trim(' ', ',', '.', ':', '-', '—', '–', '|', '/')
     }
 }
 
