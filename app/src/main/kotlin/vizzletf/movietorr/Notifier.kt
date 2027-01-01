@@ -9,8 +9,8 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import movietorr.core.Watch
-import movietorr.core.isWhole
-import movietorr.core.lastEpisode
+import vizzletf.movietorr.ui.name
+import vizzletf.movietorr.ui.newsWords
 
 class Notifier(private val context: Context) {
     private val manager = NotificationManagerCompat.from(context)

@@ -148,7 +148,10 @@ private fun LazyListScope.top(
         item { Panel(Modifier.padding(top = 12.dp)) { Waiting(watch, actions) } }
     } else if (search.season != null && ranked.shown.maxBy { it.lastEpisode }.let { it.lastEpisode > 0 && !it.isWhole }) {
         item {
-            QuietButton(stringResource(R.string.wait_episodes), Modifier.fillMaxWidth().padding(top = 12.dp), onClick = actions::await)
+            Panel(Modifier.padding(top = 12.dp)) {
+                Quiet(stringResource(R.string.wait_episodes_text))
+                QuietButton(stringResource(R.string.wait_episodes), Modifier.fillMaxWidth(), onClick = actions::await)
+            }
         }
     }
     item { Box(Modifier.padding(top = 10.dp)) { FilterChips(state, search, actions) } }
@@ -173,7 +176,7 @@ private fun LazyListScope.list(
         item {
             Box(Modifier.padding(top = 14.dp, bottom = 4.dp)) {
                 ListRow(
-                    stringResource(R.string.hidden, ranked.hiddenCount),
+                    stringResource(if (showHidden) R.string.hide_hidden else R.string.hidden, ranked.hiddenCount),
                     ranked.hidden.map { (reason, found) -> "${reason.word()}: ${found.size}" }.joinToString(),
                     index = 0,
                     count = 1,
@@ -239,26 +242,37 @@ private fun NothingSuits(state: UiState, search: Search, ranked: Ranked, watch: 
 
 @Composable
 private fun Waiting(watch: Watch, actions: Actions) {
-    Strong(stringResource(if (watch.episode > 0) R.string.waiting_episodes else R.string.waiting_film))
+    val isAboutEpisodes = watch.episode > 0
+    Strong(stringResource(if (isAboutEpisodes) R.string.waiting_episodes else R.string.waiting_film))
     Quiet(watch.facts())
-    QuietButton(stringResource(R.string.stop_waiting), Modifier.fillMaxWidth(), onClick = actions::stopWaiting)
+    QuietButton(
+        stringResource(if (isAboutEpisodes) R.string.stop_telling else R.string.stop_waiting),
+        Modifier.fillMaxWidth(),
+        onClick = actions::stopWaiting,
+    )
 }
 
 @Composable
-private fun SieveChips(sieve: Sieve, actions: Actions) = Chips {
-    Order.entries.forEach { order ->
-        val name = when (order) {
-            Order.SEEDS -> R.string.by_seeds
-            Order.SIZE -> R.string.by_size
-            Order.DATE -> R.string.by_date
+private fun SieveChips(sieve: Sieve, actions: Actions) = Column(Modifier.padding(bottom = 8.dp)) {
+    Quiet(stringResource(R.string.sorting))
+    Chips {
+        Order.entries.forEach { order ->
+            val name = when (order) {
+                Order.SEEDS -> R.string.by_seeds
+                Order.SIZE -> R.string.by_size
+                Order.DATE -> R.string.by_date
+            }
+            Chip(stringResource(name), sieve.order == order, Role.RadioButton) { actions.sieve(sieve.copy(order = order)) }
         }
-        Chip(stringResource(name), sieve.order == order, Role.RadioButton) { actions.sieve(sieve.copy(order = order)) }
     }
-    listOf(false to R.string.only_films, true to R.string.only_series).forEach { (isSeries, name) ->
-        Chip(stringResource(name), sieve.isSeries == isSeries) { on -> actions.sieve(sieve.copy(isSeries = isSeries.takeIf { on })) }
-    }
-    listOf(30 to R.string.in_month, 365 to R.string.in_year).forEach { (days, name) ->
-        Chip(stringResource(name), sieve.days == days) { on -> actions.sieve(sieve.copy(days = days.takeIf { on })) }
+    Quiet(stringResource(R.string.showing))
+    Chips {
+        listOf(false to R.string.only_films, true to R.string.only_series).forEach { (isSeries, name) ->
+            Chip(stringResource(name), sieve.isSeries == isSeries) { on -> actions.sieve(sieve.copy(isSeries = isSeries.takeIf { on })) }
+        }
+        listOf(30 to R.string.in_month, 365 to R.string.in_year).forEach { (days, name) ->
+            Chip(stringResource(name), sieve.days == days) { on -> actions.sieve(sieve.copy(days = days.takeIf { on })) }
+        }
     }
 }
 

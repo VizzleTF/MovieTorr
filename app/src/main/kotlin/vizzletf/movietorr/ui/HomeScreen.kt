@@ -56,7 +56,11 @@ fun HomeScreen(state: UiState, actions: Actions) = Page {
                 count = sorted.size,
                 onClick = { actions.openWatch(watch.key) },
                 film = watch.movie,
-                badge = if (watch.news != null) stringResource(R.string.news) else null,
+                badge = when {
+                    watch.news == null -> null
+                    watch.isDone -> stringResource(R.string.news)
+                    else -> stringResource(R.string.new_episode)
+                },
             )
         }
         if (!state.hasNotifications) {
@@ -76,7 +80,7 @@ fun HomeScreen(state: UiState, actions: Actions) = Page {
                 queue.forEach { queued ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(queued.torrent.title, Modifier.weight(1f), fontSize = 15.sp, lineHeight = 20.sp)
-                        TextButton({ actions.cancelQueued(queued.torrent.key) }) { Text(stringResource(R.string.undo)) }
+                        TextButton({ actions.cancelQueued(queued.torrent.key) }) { Text(stringResource(R.string.cancel_queued)) }
                     }
                 }
                 Quiet(stringResource(R.string.queue_text))
