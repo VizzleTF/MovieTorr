@@ -11,7 +11,9 @@ val tagVersion = providers.environmentVariable("GITHUB_REF_NAME").filter { it.st
 
 android {
     namespace = "vizzletf.movietorr"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "vizzletf.movietorr"
