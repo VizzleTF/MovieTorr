@@ -1,14 +1,12 @@
-MovieTorr is an Android application for searching torrents across multiple trackers. 
-The app extracts movie titles from web pages and performs searches across RuTracker, Kinozal, RuTor, and NoNameClub.
+Share a film from a browser or any other app, and MovieTorr shows the best release.
 
-Features:
-- Multi-tracker search functionality
-- Built-in web browser for site navigation
-- Category-based filtering
-- Magnet link handling
+- Recognises a film or series by a link (IMDb, Kinopoisk, TMDB, Letterboxd) or by the text of a page or post
+- Searches the public JacRed servers or your own server with the Jackett API
+- Picks a release by resolution, voicing, size and seeds, and asks for the season of a series
+- Hides cam copies and releases without seeds, and shows how many are hidden and why
+- Sends the release to TorrServer or opens the magnet in a torrent client
+- Light and dark theme
 
-API Integration:
-The application uses a gateway for requests to torrent trackers. This allows:
-- Accessing data from RuTracker, Kinozal, RuTor and NoNameClub without VPN
-- Using a unified API for all trackers
-- Ensuring application stability
+Films are looked up in Wikidata, and no account is needed. The JacRed servers see what you search for.
+
+The app stores no files. The user is responsible for respecting copyright.
