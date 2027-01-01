@@ -146,7 +146,7 @@ private fun LazyListScope.top(
     item { ReleaseCard(state, best, actions, stringResource(R.string.best), withDetails = true) }
     if (watch != null) {
         item { Panel(Modifier.padding(top = 12.dp)) { Waiting(watch, actions) } }
-    } else if (search.season != null && ranked.shown.maxBy { it.lastEpisode }.let { it.lastEpisode > 0 && !it.isWhole }) {
+    } else if (search.season != null && search.movie?.isOver == false && ranked.shown.maxBy { it.lastEpisode }.let { it.lastEpisode > 0 && !it.isWhole }) {
         item {
             Panel(Modifier.padding(top = 12.dp)) {
                 Quiet(stringResource(R.string.wait_episodes_text))

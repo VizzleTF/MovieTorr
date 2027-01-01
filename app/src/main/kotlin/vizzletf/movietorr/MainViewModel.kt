@@ -27,6 +27,7 @@ import movietorr.core.Found
 import movietorr.core.HttpException
 import movietorr.core.JacRed
 import movietorr.core.Movie
+import movietorr.core.Ranker
 import movietorr.core.Release
 import movietorr.core.ServerFile
 import movietorr.core.Torrent
@@ -157,7 +158,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app), Actions {
                 val loaded = state.search!!.copy(loading = false, releases = found.releases, isSilent = found.server == null)
                 val seasons = loaded.seasons()
                 val only = when {
-                    seasons.isEmpty() && loaded.movie?.isSeries == true -> 1
+                    // nothing is out, so the first season is the one to wait for
+                    found.server != null && seasons.isEmpty() && loaded.movie?.isSeries == true &&
+                        found.releases.none { Ranker.matches(it, loaded.movie) } -> 1
                     else -> seasons.filter { it <= loaded.lastOut }.singleOrNull()
                 }
                 state.copy(search = loaded.copy(season = loaded.season ?: only)).withWatchedFilters()
@@ -175,7 +178,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app), Actions {
         mutableState.update { it.copy(search = it.search?.copy(filters = filters)) }
         val search = now.search ?: return
         // with conditions that a release on the screen meets there is nothing to wait for: the wait keeps its own
-        if (now.watch?.copy(filters = filters)?.isOut(search.releases, now.settings.preferences) == false) await()
+        val watch = now.watch?.copy(filters = filters) ?: return
+        if (watch.episode > 0 || !watch.isOut(search.releases, now.settings.preferences)) await()
     }
 
     override fun sieve(sieve: Sieve) = mutableState.update { it.copy(search = it.search?.copy(sieve = sieve)) }
@@ -298,7 +302,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app), Actions {
 
     override fun watch(release: Release) {
         val key = release.torrent.key
-        val screen = now.screen
+        val stack = now.stack
         viewModelScope.launch {
             val done = sendNow(release.torrent, now.search?.movie) ?: return@launch
             mutableState.update { it.copy(opening = key) }
@@ -306,7 +310,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app), Actions {
             mutableState.update { if (it.opening == key) it.copy(opening = null) else it }
             when {
                 // the reader went on to something else
-                files == null || now.screen != screen -> Unit
+                files == null || now.stack !== stack -> Unit
                 files.isEmpty() -> effectChannel.send(Effect.Message(R.string.no_files_yet))
                 files.size == 1 -> play(done.hash, files.single())
                 else -> mutableState.update { it.copy(episodes = Episodes(done.hash, files)) }

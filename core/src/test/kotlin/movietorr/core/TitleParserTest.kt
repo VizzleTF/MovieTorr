@@ -177,5 +177,6 @@ class TitleParserTest {
         fun seasons(title: String) = TitleParser.parse(Torrent(listOf("RuTor"), title, "magnet:x", null, 1, isSeries = true)).seasons
         assertEquals(2..2, seasons("Severance Season 2 Complete 1080p WEB-DL"))
         assertEquals(2..2, seasons("Разделение / Severance (2025) Сезон 2 WEB-DL 1080p | D"))
+        assertEquals(null, seasons("Разделение (2024) Весь сезон 8 серий WEB-DL 1080p"))
     }
 }

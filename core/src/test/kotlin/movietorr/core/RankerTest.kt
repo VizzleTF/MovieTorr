@@ -113,5 +113,7 @@ class RankerTest {
     fun returnedShowKeepsItsLateSeasons() {
         val show = Movie("Q", "Party Down", null, 2009, isSeries = true, seasons = 3)
         assertTrue(Ranker.matches(release("Party Down [S03] (2023) WEB-DL 1080p"), show, 3))
+        val first = Movie("Q", "Charmed", null, 1998, isSeries = true, seasons = 8)
+        assertFalse(Ranker.matches(release("Charmed [S01] (2018) WEB-DL 1080p"), first, 1))
     }
 }

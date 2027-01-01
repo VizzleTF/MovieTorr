@@ -38,14 +38,18 @@ object Ranker {
         val years = release.years
         val year = movie.year
         if (years != null && year != null) {
-            val fits = if (movie.isSeries) years.last >= year - 1 && years.first <= latestYear(movie, year) else years.first == years.last && years.first in year - 1..year + 1
+            val fits = if (movie.isSeries) years.last >= year - 1 && years.first <= latestYear(release, movie, year) else years.first == years.last && years.first in year - 1..year + 1
             if (!fits) return false
         }
         return season == null || release.seasons?.contains(season) ?: fitsUnnamedSeason(release, movie, season)
     }
 
-    // a remake shares the name and comes much later, but a returned show may take years off
-    private fun latestYear(movie: Movie, first: Int) = movie.seasons?.let { first + 2 * it + 22 } ?: Int.MAX_VALUE
+    // a remake shares the name and comes much later, and so may the last season of a show that returned
+    private fun latestYear(release: Release, movie: Movie, first: Int): Int {
+        val seasons = movie.seasons ?: return Int.MAX_VALUE
+        val isLast = seasons > 1 && (release.seasons?.last ?: 0) >= seasons
+        return first + 2 * seasons + if (isLast) 22 else 3
+    }
 
     /** A title without a season number is a pack of several years, the only season or the first one. */
     private fun fitsUnnamedSeason(release: Release, movie: Movie, season: Int): Boolean {

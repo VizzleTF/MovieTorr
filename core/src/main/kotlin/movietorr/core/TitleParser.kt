@@ -44,7 +44,7 @@ object TitleParser {
         Regex("""(?<![\p{L}\d])S(\d{1,2})(?:\s*[-–]\s*S?(\d{1,2}))?(?=E|\b)"""),
         Regex("""(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?(?:-?й)?\s+(?:сезон[ыи]?|season)""", RegexOption.IGNORE_CASE),
     )
-    private val seasonWord = Regex("""(?:сезон[ыи]?|season)\s*:?\s*(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?""", RegexOption.IGNORE_CASE)
+    private val seasonWord = Regex("""(?:сезон[ыи]?|season)\s*:?\s*(\d{1,2})(?!\d|\s*сер(?:ий|ій))(?:\s*[-–]\s*(\d{1,2}))?""", RegexOption.IGNORE_CASE)
     // "Open Season 2" is a film
     private val seasonWordApart = Regex("""(?:^|[(\[/|,.;:+–—-])\s*""" + seasonWord.pattern, RegexOption.IGNORE_CASE)
     private val episodesPatterns = listOf(
