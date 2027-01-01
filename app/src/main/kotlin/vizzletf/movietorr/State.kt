@@ -83,7 +83,7 @@ data class Search(
 
     fun ranked(preferences: Preferences): Ranked =
         if (movie == null) {
-            Ranked(sieve.apply(releases, System.currentTimeMillis()), emptyMap())
+            Ranked(sieve.apply(Ranker.unique(releases), System.currentTimeMillis()), emptyMap())
         } else {
             Ranker.rank(releases.filter { Ranker.matches(it, movie, season) }, preferences, filters)
         }

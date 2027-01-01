@@ -1,5 +1,6 @@
 package vizzletf.movietorr
 
+import android.app.Application
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -26,7 +27,7 @@ import vizzletf.movietorr.ui.App
 /** Pictures of every screen on made-up data, in app/build/outputs/roborazzi. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "ru-w393dp-h852dp-xhdpi")
+@Config(application = Application::class, sdk = [36], qualifiers = "ru-w393dp-h852dp-xhdpi")
 class ScreenshotTest {
     @get:Rule
     val compose = createComposeRule()

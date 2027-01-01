@@ -93,7 +93,8 @@ object Ranker {
 
     private fun rung(resolution: Int?) = ladder.indexOfLast { it <= (resolution ?: 0) }.coerceAtLeast(0)
 
-    private fun unique(releases: List<Release>): List<Release> =
+    /** One release for each torrent: servers list it once for every tracker. */
+    fun unique(releases: List<Release>): List<Release> =
         releases.groupBy { it.torrent.key }
             .map { (_, same) -> same.maxBy { it.torrent.seeds } }
 }
