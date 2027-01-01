@@ -4,6 +4,9 @@ on:
   push:
     tags: [ 'v*' ]
 
+permissions:
+  contents: write # creates the release
+
 jobs:
   build-and-test:
     name: Build, Test & Release
