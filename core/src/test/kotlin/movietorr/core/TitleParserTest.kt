@@ -151,4 +151,24 @@ class TitleParserTest {
         assertEquals(2017..2017, film.years)
         assertEquals(listOf("Бегущий по лезвию 2049", "Blade Runner 2049"), film.names)
     }
+
+    @Test
+    fun soundFormatDoesNotHideAFilm() {
+        val film = parse("Дюна: Часть вторая / Dune: Part Two (2024) BDRip 1080p | D | FLAC")
+        assertEquals(Source.BDRIP, film.source)
+        assertFalse(parse("Hans Zimmer - Dune (2021) FLAC").isVideo)
+    }
+
+    @Test
+    fun cameraInAnyCase() {
+        listOf("Telesync 1080p", "CamRip", "TS", "HDTS").forEach {
+            assertEquals(it, Source.CAM, parse("Анора / Anora (2024) $it | D").source)
+        }
+    }
+
+    @Test
+    fun filmIsNotASeries() {
+        assertFalse(parse("Анора / Anora (2024) BDRip 1080p DTS5.1 | D").isSeries)
+        assertFalse(parse("Сезон охоты 2 / Open Season 2 (2008) BDRip").isSeries)
+    }
 }

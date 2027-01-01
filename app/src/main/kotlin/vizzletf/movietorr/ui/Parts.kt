@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -41,6 +42,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import movietorr.core.Movie
 import vizzletf.movietorr.R
 
 private val radius = 26.dp
@@ -92,7 +95,8 @@ fun ListRow(
     index: Int,
     count: Int,
     onClick: () -> Unit,
-    withFilm: Boolean = false,
+    film: Movie? = null,
+    badge: String? = null,
 ) {
     val top = if (index == 0) radius else 0.dp
     val bottom = if (index == count - 1) radius else 0.dp
@@ -108,10 +112,13 @@ fun ListRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (withFilm) FilmMark(Modifier.size(36.dp, 48.dp))
+            if (film != null) Poster(film, Modifier.size(36.dp, 48.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, fontSize = 17.sp, lineHeight = 22.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 if (!subtitle.isNullOrEmpty()) Quiet(subtitle)
+            }
+            if (badge != null) {
+                Text(badge, color = MaterialTheme.colorScheme.tertiary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
             Icon(
                 painterResource(R.drawable.ic_chevron),
@@ -123,12 +130,14 @@ fun ListRow(
     }
 }
 
+/** The mark under the picture stays when there is none. */
 @Composable
-fun FilmMark(modifier: Modifier) = Box(
+fun Poster(movie: Movie, modifier: Modifier) = Box(
     modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF8E8E93)),
     contentAlignment = Alignment.Center,
 ) {
     Icon(painterResource(R.drawable.ic_film), contentDescription = null, Modifier.size(20.dp), tint = Color.White)
+    AsyncImage(movie.poster, contentDescription = null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
 }
 
 @Composable
@@ -154,12 +163,12 @@ fun QuietButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = 
 }
 
 @Composable
-fun Chip(text: String, on: Boolean, onChange: (Boolean) -> Unit) {
+fun Chip(text: String, on: Boolean, role: Role = Role.Checkbox, onChange: (Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Box(
         Modifier.minimumInteractiveComponentSize()
             .clip(CircleShape)
-            .toggleable(on, role = Role.Checkbox, onValueChange = onChange)
+            .toggleable(on, role = role, onValueChange = onChange)
             .background(if (on) colors.primary else colors.secondaryContainer)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {

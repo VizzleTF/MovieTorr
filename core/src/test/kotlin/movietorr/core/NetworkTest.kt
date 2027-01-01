@@ -135,4 +135,51 @@ class NetworkTest {
         assertEquals(166, minutes("+166", "Q7727"))
         assertEquals(90, minutes("+1.5", "Q25235"))
     }
+
+    @Test
+    fun torrServerLoadsAnOldTorrentBeforeItsFiles() = runTest {
+        var asked = 0
+        val http = FakeHttp { _, _ ->
+            if (++asked < 3) """{"stat":5}""" else """{"file_stats":[{"id":1,"path":"Sintel/Sintel.mkv","length":5},{"id":2,"path":"Sintel/a.srt"}]}"""
+        }
+        assertEquals(listOf("Sintel.mkv"), TorrServer(http, "http://box").videos("abc").map { it.name })
+    }
+
+    @Test
+    fun filesOfANewTorrentDoNotStayOnTheServer() = runTest {
+        val http = FakeHttp { _, body ->
+            if ("\"list\"" in body!!) "[]" else """{"hash":"abc","file_stats":[{"id":1,"path":"a.mkv"}]}"""
+        }
+        assertEquals(1, TorrServer(http, "http://box").files(Torrent(listOf("RuTor"), "Sintel", "magnet:x", null, 1, "abc")).size)
+        assertTrue(http.calls.none { "save_to_db" in it.second!! })
+        assertTrue("\"drop\"" in http.calls.last().second!!)
+    }
+
+    @Test
+    fun strangeAnswerIsAFailureToAnswer() = runTest {
+        val server = TorrServer(FakeHttp { _, _ -> "<html>Sign in</html>" }, "http://box")
+        assertTrue(runCatching { server.videos("abc") }.exceptionOrNull() is IOException)
+        assertTrue(runCatching { server.version() }.exceptionOrNull() is IOException)
+    }
+
+    @Test
+    fun jacRedOpensOnlyWebAddresses() = runTest {
+        val http = FakeHttp { _, _ -> """{"Results":[{"Title":"a","Link":"file:///sdcard/x"},{"Title":"b","MagnetUri":"magnet:?x","Details":"file:///x"}]}""" }
+        assertEquals(listOf("b" to ""), JacRed(http).search("x").releases.map { it.torrent.title to it.torrent.url })
+    }
+
+    @Test
+    fun finderTriesTheWholeNameFirst() = runTest {
+        val http = FakeHttp { url, _ ->
+            when {
+                "list=search" in url -> """{"query":{"search":[{"title":"Q1"}]}}"""
+                else -> """{"entities":{"Q1":{"labels":{"en":{"value":"Blade Runner 2049"}},"claims":{
+                    "P2603":[{"mainsnak":{"datavalue":{"value":"589290"}}}],
+                    "P577":[{"mainsnak":{"datavalue":{"value":{"time":"+2017-10-05T00:00:00Z"}}}}]}}}}"""
+            }
+        }
+        val film = Finder(http, russian = false).find("Blade Runner 2049") as Found.Film
+        assertEquals(2017, film.movie.year)
+        assertEquals("https://st.kp.yandex.net/images/film_iphone/iphone360_589290.jpg", film.movie.poster)
+    }
 }

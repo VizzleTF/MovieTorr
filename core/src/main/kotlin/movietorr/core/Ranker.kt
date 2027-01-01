@@ -12,9 +12,16 @@ data class Preferences(
     val maxEpisodeGb: Int = 6,
 )
 
-data class Filters(val size: Boolean = true, val voice: Boolean = true, val hdrOnly: Boolean = false)
+@Serializable
+data class Filters(
+    val size: Boolean = true,
+    val voice: Boolean = true,
+    val hdrOnly: Boolean = false,
+    /** Hides everything below the preferred resolution. */
+    val resolution: Boolean = false,
+)
 
-enum class HiddenReason { CAM, NO_SEEDS, VOICE, SIZE, NOT_HDR }
+enum class HiddenReason { CAM, NO_SEEDS, VOICE, SIZE, NOT_HDR, RESOLUTION }
 
 data class Ranked(val shown: List<Release>, val hidden: Map<HiddenReason, List<Release>>) {
     val best: Release? get() = shown.firstOrNull()
@@ -31,18 +38,21 @@ object Ranker {
         val years = release.years
         val year = movie.year
         if (years != null && year != null) {
-            val fits = if (movie.isSeries) years.last >= year - 1 else years.first == years.last && years.first in year - 1..year + 1
+            val fits = if (movie.isSeries) years.last >= year - 1 && years.first <= latestYear(movie, year) else years.first == years.last && years.first in year - 1..year + 1
             if (!fits) return false
         }
         return season == null || release.seasons?.contains(season) ?: fitsUnnamedSeason(release, movie, season)
     }
+
+    // a remake shares the name and comes much later
+    private fun latestYear(movie: Movie, first: Int) = movie.seasons?.let { first + 2 * it + 3 } ?: Int.MAX_VALUE
 
     /** A title without a season number is a pack of several years, the only season or the first one. */
     private fun fitsUnnamedSeason(release: Release, movie: Movie, season: Int): Boolean {
         val years = release.years
         val isPack = years != null && years.first != years.last
         val isFirst = season == 1 && (years == null || movie.year == null || years.first <= movie.year + 1)
-        return movie.seasons == 1 || isPack || isFirst
+        return isPack || isFirst || (movie.seasons == 1 && season == 1)
     }
 
     fun seasons(releases: List<Release>, movie: Movie): List<Int> {
@@ -67,6 +77,7 @@ object Ranker {
             filters.voice && release.voices.isNotEmpty() && release.voices.none { it in prefs.voices } -> HiddenReason.VOICE
             filters.size && size != null && size > limit -> HiddenReason.SIZE
             filters.hdrOnly && !release.hdr -> HiddenReason.NOT_HDR
+            filters.resolution && rung(release.resolution) < rung(prefs.resolution) -> HiddenReason.RESOLUTION
             else -> null
         }
     }
@@ -74,7 +85,7 @@ object Ranker {
     private fun order(prefs: Preferences): Comparator<Release> =
         compareBy<Release> { abs(rung(it.resolution) - rung(prefs.resolution)) }
             .thenByDescending { rung(it.resolution) }
-            .thenByDescending { it.episodeCount ?: 0 }
+            .thenByDescending { if (it.isWhole) Int.MAX_VALUE else it.episodeCount ?: 0 }
             .thenByDescending { prefs.preferHdr && it.hdr }
             // some trackers do not name the voicing, so a release that does goes first
             .thenByDescending { it.voices.any(prefs.voices::contains) }

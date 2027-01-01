@@ -1,6 +1,8 @@
 package vizzletf.movietorr.ui
 
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -129,6 +131,13 @@ private fun LazyListScope.source(state: UiState, settings: Settings, actions: Ac
             },
         ) { actions.change(settings.copy(theme = it)) }
     }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        item {
+            Column(Modifier.padding(top = 20.dp)) {
+                ListRow(stringResource(R.string.language), null, index = 0, count = 1, onClick = actions::openLanguage)
+            }
+        }
+    }
     item { Label(stringResource(R.string.legal)) }
     item {
         Panel {
@@ -140,7 +149,7 @@ private fun LazyListScope.source(state: UiState, settings: Settings, actions: Ac
 
 @Composable
 private fun <T> Choice(all: List<T>, chosen: T, name: @Composable (T) -> String, onChoose: (T) -> Unit) = Chips {
-    all.forEach { option -> Chip(name(option), option == chosen) { onChoose(option) } }
+    all.forEach { option -> Chip(name(option), option == chosen, Role.RadioButton) { onChoose(option) } }
 }
 
 /** At least one option stays chosen. */
@@ -183,7 +192,7 @@ private fun Address(
                 fontSize = 14.sp,
             )
         }
-        Check.Bad -> Text(stringResource(R.string.check_bad), color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+        is Check.Bad -> Text(stringResource(check.reason), color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
         else -> Unit
     }
     QuietButton(

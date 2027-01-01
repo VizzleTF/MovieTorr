@@ -14,7 +14,13 @@ data class Movie(
     val otherNames: Set<String> = emptySet(),
     /** The trackers list films by this name, whatever the language of the phone. */
     val russian: String? = null,
+    val kinopoisk: String? = null,
+    /** A series that got its last episode. */
+    val isOver: Boolean = false,
 ) {
+    val poster: String? get() = kinopoisk?.let { "https://st.kp.yandex.net/images/film_iphone/iphone360_$it.jpg" }
+
+
     val allNames: Set<String> get() = otherNames + listOfNotNull(name, original)
 
     fun answers(query: NameQuery): Boolean =
@@ -22,6 +28,7 @@ data class Movie(
             (query.year == null || year == null || year in query.year - 1..query.year + 1)
 }
 
+@Serializable
 data class Torrent(
     /** The same release is often posted on several trackers. */
     val trackers: List<String>,
@@ -34,6 +41,7 @@ data class Torrent(
     /** The page on the tracker. */
     val url: String = "",
     val date: String = "",
+    val isSeries: Boolean? = null,
 ) {
     val key: String get() = hash ?: link
     val magnet: String? get() = link.takeIf { it.startsWith("magnet:") }

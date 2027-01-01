@@ -52,6 +52,9 @@ android {
         buildConfig = true
     }
 
+    // the language of the app alone, in the settings of the system
+    androidResources.generateLocaleConfig = true
+
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
@@ -68,6 +71,9 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.coroutines.android)
     implementation(libs.okhttp)
+    implementation(libs.work.runtime)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.okhttp)
 
     debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(platform(libs.compose.bom))

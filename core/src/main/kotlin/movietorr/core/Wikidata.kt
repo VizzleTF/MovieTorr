@@ -3,6 +3,8 @@ package movietorr.core
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -21,16 +23,16 @@ class Wikidata(private val http: Http, private val russian: Boolean) {
         )
     }
 
-    private suspend fun find(search: String, limit: Int): List<Movie> {
+    private suspend fun find(search: String, limit: Int): List<Movie> = reading {
         val found = call("action=query&list=search&srlimit=$limit&srprop=&srsearch=${encode(search)}")
         val ids = (found["query"]?.jsonObject?.get("search") as? JsonArray).orEmpty()
             .mapNotNull { it.jsonObject.text("title") }
-        if (ids.isEmpty()) return emptyList()
+        if (ids.isEmpty()) return@reading emptyList()
         val languages = encode("ru|en|mul")
         val entities = call(
             "action=wbgetentities&props=${encode("labels|aliases|claims")}&languages=$languages&ids=${encode(ids.joinToString("|"))}",
-        )["entities"]?.jsonObject ?: return emptyList()
-        return ids.mapNotNull { id -> (entities[id] as? JsonObject)?.let { movie(id, it) } }
+        )["entities"]?.jsonObject ?: return@reading emptyList()
+        ids.mapNotNull { id -> (entities[id] as? JsonObject)?.let { movie(id, it) } }
     }
 
     private suspend fun call(query: String): JsonObject =
@@ -57,6 +59,8 @@ class Wikidata(private val http: Http, private val russian: Boolean) {
             isSeries = isSeries,
             seasons = claims.amounts("P2437").maxOrNull()?.roundToInt(),
             minutes = if (isSeries) null else claims.minutes("P2047"),
+            kinopoisk = claims.values("P2603").firstNotNullOfOrNull { (it as? JsonPrimitive)?.contentOrNull },
+            isOver = claims.values("P582").isNotEmpty() || MINISERIES in claims.ids("P31"),
             otherNames = (aliases + listOfNotNull(label("ru"), label("en"), label("mul"), originalTitle)).toSet(),
         )
     }
@@ -89,10 +93,11 @@ class Wikidata(private val http: Http, private val russian: Boolean) {
     }
 
     private companion object {
+        const val MINISERIES = "Q1259759"
         val filmKinds = listOf(
             "Q11424", "Q24869", "Q202866", "Q29168811", "Q20650540", "Q229390", "Q506240", "Q93204", "Q24862", "Q17517379",
         )
-        val seriesKinds = listOf("Q5398426", "Q1259759", "Q581714", "Q63952888", "Q526877", "Q117467246")
+        val seriesKinds = listOf("Q5398426", MINISERIES, "Q581714", "Q63952888", "Q526877", "Q117467246")
         val kinds = (filmKinds + seriesKinds).joinToString("|", "haswbstatement:") { "P31=$it" }
     }
 }

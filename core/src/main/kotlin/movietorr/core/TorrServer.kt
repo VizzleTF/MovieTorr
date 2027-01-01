@@ -8,7 +8,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonObject
 
 data class ServerFile(val id: Int, val path: String, val length: Long) {
     val name: String get() = path.substringAfterLast('/')
@@ -32,12 +31,13 @@ class TorrServer(private val http: Http, address: String) {
         ?.let { mapOf("Authorization" to "Basic " + Base64.encode(it.toByteArray())) }
         .orEmpty()
 
-    suspend fun version(): String = http.get("$baseUrl/echo", headers)
+    /** The version answers without a login, so the list is asked as well. */
+    suspend fun version(): String = http.get("$baseUrl/echo", headers).also { hashes() }
 
-    suspend fun add(torrent: Torrent): Added {
-        val listed = (action("list") as? JsonArray).orEmpty().mapNotNull { it.jsonObject.text("hash") }
+    suspend fun add(torrent: Torrent, poster: String? = null): Added {
+        val listed = hashes()
         if (torrent.hash in listed) return Added(AddResult.ALREADY_THERE, torrent.hash!!)
-        val answer = action("add", "link" to torrent.link, "title" to torrent.title, save = true) as? JsonObject
+        val answer = action("add", "link" to torrent.link, "title" to torrent.title, "poster" to poster.orEmpty(), save = true) as? JsonObject
         val hash = answer?.text("hash") ?: torrent.hash ?: throw IOException("TorrServer gave no hash")
         if (hash in listed) return Added(AddResult.ALREADY_THERE, hash)
         repeat(POLLS) {
@@ -52,19 +52,43 @@ class TorrServer(private val http: Http, address: String) {
     }
 
     suspend fun videos(hash: String): List<ServerFile> =
+        allFiles(hash).filter { it.path.substringAfterLast('.').lowercase() in videoTypes }
+
+    private suspend fun hashes() = (action("list") as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.text("hash") }
+
+    /** A torrent that nobody watched lately is loaded first, and its files come later. */
+    private suspend fun allFiles(hash: String): List<ServerFile> {
+        repeat(POLLS) {
+            val found = filesNow(hash)
+            if (found.isNotEmpty()) return found
+            delay(1_000)
+        }
+        return emptyList()
+    }
+
+    private suspend fun filesNow(hash: String): List<ServerFile> =
         ((action("get", "hash" to hash) as? JsonObject)?.get("file_stats") as? JsonArray).orEmpty()
             .mapNotNull { element ->
-                val file = element.jsonObject
+                val file = element as? JsonObject ?: return@mapNotNull null
                 ServerFile(
                     id = file.text("id")?.toIntOrNull() ?: return@mapNotNull null,
                     path = file.text("path").orEmpty(),
                     length = file.text("length")?.toLongOrNull() ?: 0,
                 )
             }
-            .filter { it.path.substringAfterLast('.').lowercase() in videoTypes }
 
     fun streamUrl(hash: String, file: ServerFile): String =
         "${baseUrlWithLogin()}/stream/${encode(file.name)}?link=$hash&index=${file.id}&play"
+
+    /** Everything in the torrent. What was not in the server's list before does not stay there. */
+    suspend fun files(torrent: Torrent): List<ServerFile> {
+        val listed = hashes()
+        val hash = (action("add", "link" to torrent.link, "title" to torrent.title) as? JsonObject)?.text("hash")
+            ?: throw IOException("TorrServer gave no hash")
+        val found = allFiles(hash)
+        if (hash !in listed) action("drop", "hash" to hash)
+        return found
+    }
 
     private fun baseUrlWithLogin() =
         if (login == null) baseUrl else baseUrl.replaceFirst("://", "://$login@")
@@ -81,7 +105,7 @@ class TorrServer(private val http: Http, address: String) {
                 if (save) put("save_to_db", JsonPrimitive(true))
             }.toString(),
             headers,
-        ).let { if (it.isBlank()) null else Json.parseToJsonElement(it) }
+        ).let { if (it.isBlank()) null else reading { Json.parseToJsonElement(it) } }
 
     private companion object {
         const val STAT_WORKING = 3

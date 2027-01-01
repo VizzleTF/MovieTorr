@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -30,15 +31,21 @@ fun App(state: UiState, actions: Actions) = AppTheme(state.settings.theme) {
                 SettingsScreen(state, actions, isSetup = true)
                 return@Box
             }
-            when (val screen = state.screen) {
-                Screen.Home -> HomeScreen(state, actions)
-                Screen.Settings -> SettingsScreen(state, actions, isSetup = false)
-                is Screen.Lines -> LinesScreen(screen, actions)
-                is Screen.Choose -> ChooseScreen(screen, actions)
-                Screen.Results -> state.search?.let { ResultsScreen(state, it, actions) }
-                is Screen.Details -> DetailsScreen(state, screen.release, actions)
+            // coming back finds the list where it was left
+            val places = rememberSaveableStateHolder()
+            val screen = state.screen
+            places.SaveableStateProvider(if (screen == Screen.Results) "${state.search?.movie?.id} ${state.search?.text}" else "${screen::class.simpleName} ${screen.hashCode()}") {
+                when (screen) {
+                    Screen.Home -> HomeScreen(state, actions)
+                    Screen.Settings -> SettingsScreen(state, actions, isSetup = false)
+                    is Screen.Lines -> LinesScreen(screen, actions)
+                    is Screen.Choose -> ChooseScreen(screen, actions)
+                    Screen.Results -> state.search?.let { ResultsScreen(state, it, actions) }
+                    is Screen.Details -> DetailsScreen(state, screen.release, actions)
+                }
             }
             state.episodes?.let { EpisodesDialog(it, actions) }
+            state.missing?.let { MissingDialog(it, actions) }
         }
     }
 }
