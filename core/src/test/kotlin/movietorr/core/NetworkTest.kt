@@ -51,6 +51,12 @@ class NetworkTest {
     }
 
     @Test
+    fun jacRedDropsRepeatedReleases() = runTest {
+        val item = """{"Title":"Dune (2021) BDRip","MagnetUri":"magnet:?xt=urn:btih:$hash"}"""
+        assertEquals(1, JacRed(FakeHttp { _, _ -> """{"Results":[$item,$item]}""" }).search("x").releases.size)
+    }
+
+    @Test
     fun ownServerWithKey() = runTest {
         val http = FakeHttp { _, _ -> answer }
         assertEquals("box:9117", JacRed(http, "http://box:9117/?apikey=k").search("Дюна").server)

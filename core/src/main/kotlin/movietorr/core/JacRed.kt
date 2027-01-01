@@ -34,7 +34,7 @@ class JacRed(private val http: Http, ownServer: String = "") {
         var answered: String? = null
         for (server in servers) {
             val found = ask(server, fields.toMap() + ("Query" to query)) ?: continue
-            if (found.isNotEmpty()) return SearchResult(found.map(TitleParser::parse), name(server))
+            if (found.isNotEmpty()) return SearchResult(found.distinctBy { it.key }.map(TitleParser::parse), name(server))
             answered = answered ?: name(server)
         }
         return SearchResult(emptyList(), answered)

@@ -26,6 +26,10 @@ tap 'Season 2'; sleep 2; shot season2
 share 'https://en.wikipedia.org/wiki/Anora'; shot anora
 share 'Дюна'; shot choose
 tap 'More'; sleep 1; shot more
+share 'Дюна 2021' 6
+tap 'Search trackers as is'; sleep 8; shot asis
+adb shell input swipe 500 1800 500 400 300; sleep 1; shot asis2
+tap '[^"]*(1080p|2160p|720p)'; sleep 2; shot details
 adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1; adb shell am start -n $A; sleep 2; shot home
 tap 'Settings'; sleep 2; shot settings
 adb shell dumpsys activity activities | grep -m3 mResumed
