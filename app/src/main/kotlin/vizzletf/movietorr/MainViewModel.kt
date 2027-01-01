@@ -111,7 +111,7 @@ class MainViewModel @JvmOverloads constructor(app: Application, private val http
         push(waiting)
         viewModelScope.launch {
             val answer = try {
-                Screen.Choose(text, wikidata.byName(NameQuery(text, null)).filter { it.id != search.movie?.id })
+                Screen.Choose(text, wikidata.byName(NameQuery(text, null)).filter { it.id != search.movie?.id }, isOther = true)
             } catch (_: IOException) {
                 Screen.Choose(text, failed = true)
             } catch (_: SerializationException) {

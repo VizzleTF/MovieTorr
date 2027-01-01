@@ -40,6 +40,7 @@
     <string name="looking_for_film">Looking up the film…</string>
     <string name="which_film">Which one?</string>
     <string name="not_found">Nothing found by this name</string>
+    <string name="no_others">No other films with this name</string>
     <string name="lookup_failed">Wikidata did not answer</string>
     <string name="lookup_failed_text">The film could not be recognised. Check the connection, or search the trackers by this text.</string>
     <string name="find_as_is">Search trackers as is</string>

@@ -22,6 +22,8 @@ sealed interface Screen {
         val movies: List<Movie> = emptyList(),
         val loading: Boolean = false,
         val failed: Boolean = false,
+        /** Opened from a film that turned out to be wrong. */
+        val isOther: Boolean = false,
     ) : Screen
 
     data object Results : Screen

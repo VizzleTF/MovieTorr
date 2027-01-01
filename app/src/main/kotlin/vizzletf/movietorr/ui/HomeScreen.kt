@@ -77,7 +77,7 @@ fun ChooseScreen(screen: Screen.Choose, actions: Actions) = Page {
             when {
                 screen.loading -> stringResource(R.string.looking_for_film)
                 screen.failed -> stringResource(R.string.lookup_failed)
-                screen.movies.isEmpty() -> stringResource(R.string.not_found)
+                screen.movies.isEmpty() -> stringResource(if (screen.isOther) R.string.no_others else R.string.not_found)
                 else -> stringResource(R.string.which_film)
             },
             actions::back,

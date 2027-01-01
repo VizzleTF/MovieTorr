@@ -80,7 +80,7 @@ class FlowTest {
         val model = model()
         model.openShared("https://www.kinopoisk.ru/film/409424/")
         model.wrongMovie()
-        assertEquals(Screen.Choose("Дюна"), model.state.value.screen)
+        assertEquals(Screen.Choose("Дюна", isOther = true), model.state.value.screen)
         wikidataIsUp = false
         model.back()
         model.wrongMovie()

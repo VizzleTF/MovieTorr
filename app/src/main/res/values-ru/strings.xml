@@ -37,6 +37,7 @@
     <string name="looking_for_film">Узнаём фильм…</string>
     <string name="which_film">Какой из них?</string>
     <string name="not_found">По этому названию ничего не нашлось</string>
+    <string name="no_others">Других фильмов с таким названием нет</string>
     <string name="lookup_failed">Wikidata не ответила</string>
     <string name="lookup_failed_text">Не получилось узнать фильм. Проверьте связь или поищите раздачи прямо по этому тексту.</string>
     <string name="find_as_is">Искать как есть</string>
