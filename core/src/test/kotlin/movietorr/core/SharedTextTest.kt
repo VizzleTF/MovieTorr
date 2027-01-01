@@ -59,4 +59,10 @@ class SharedTextTest {
         assertEquals("Tom's", PageTitle.find("<title>\n Tom&#39;s </title>"))
         assertEquals(null, PageTitle.find("<html></html>"))
     }
+
+    @Test
+    fun qualityAfterADashIsNotTheName() {
+        assertTrue(NameQuery("Oppenheimer", null) in NameQuery.candidates("Oppenheimer - 4K"))
+        assertTrue(NameQuery("Джон Уик - 4", null) in NameQuery.candidates("Джон Уик - 4"))
+    }
 }

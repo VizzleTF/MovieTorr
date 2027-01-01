@@ -2,6 +2,7 @@ package vizzletf.movietorr
 
 import android.util.Log
 import java.io.IOException
+import java.net.Proxy
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -26,7 +27,7 @@ class Net : Http {
         .build()
 
     /** Opens links from other people and apps, so it must not reach devices at home, even through a redirect. */
-    private val publicOnly = client.newBuilder().addNetworkInterceptor { chain ->
+    private val publicOnly = client.newBuilder().proxy(Proxy.NO_PROXY).addNetworkInterceptor { chain ->
         val address = chain.connection()!!.route().socketAddress.address
         // fc00::/7 is the private range of IPv6
         val isHome = address.isSiteLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress ||

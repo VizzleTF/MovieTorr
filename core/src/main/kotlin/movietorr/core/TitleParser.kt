@@ -43,9 +43,10 @@ object TitleParser {
         Regex("""(?<!\d)(\d{1,2})[xх]\d{1,3}(?!\d)()"""),
         Regex("""(?<![\p{L}\d])S(\d{1,2})(?:\s*[-–]\s*S?(\d{1,2}))?(?=E|\b)"""),
         Regex("""(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?(?:-?й)?\s+(?:сезон[ыи]?|season)""", RegexOption.IGNORE_CASE),
-        // "Open Season 2" is a film
-        Regex("""(?:^|[(\[/|,.;:+–—-])\s*(?:сезон[ыи]?|season)\s*:?\s*(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?""", RegexOption.IGNORE_CASE),
     )
+    private val seasonWord = Regex("""(?:сезон[ыи]?|season)\s*:?\s*(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?""", RegexOption.IGNORE_CASE)
+    // "Open Season 2" is a film
+    private val seasonWordApart = Regex("""(?:^|[(\[/|,.;:+–—-])\s*""" + seasonWord.pattern, RegexOption.IGNORE_CASE)
     private val episodesPatterns = listOf(
         Regex("""(?<!\d)\d{1,2}[xх](\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(?!\d)(?:\s*(?:из|of)\s*(\d{1,3}))?"""),
         Regex("""S\d{1,2}E(\d{1,3})(?:\s*[-–]\s*E?(\d{1,3}))?(?:\s*(?:из|of)\s*(\d{1,3}))?"""),
@@ -95,7 +96,7 @@ object TitleParser {
             hdr = hdr.containsMatchIn(tail),
             voices = voices,
             studios = studios,
-            seasons = seasonsPatterns.firstNotNullOfOrNull { it.find(title) }
+            seasons = (seasonsPatterns + if (torrent.isSeries == true) seasonWord else seasonWordApart).firstNotNullOfOrNull { it.find(title) }
                 ?.let { range(it.groupValues[1], it.groupValues[2]) },
             episodes = episodes?.let { range(it.groupValues[1], it.groupValues[2]) },
             episodesTotal = episodes?.groupValues?.get(3)?.toIntOrNull(),

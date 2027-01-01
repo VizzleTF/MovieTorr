@@ -62,7 +62,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app), Actions {
         if (now.saved.queue.isNotEmpty()) {
             viewModelScope.launch {
                 try {
-                    sender.flush()
+                    flush()
                 } catch (_: IOException) {
                     // it stays in the queue, and the queue is on the screen
                 }
@@ -155,17 +155,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app), Actions {
             }
             mutableState.update { state ->
                 val loaded = state.search!!.copy(loading = false, releases = found.releases, isSilent = found.server == null)
-                val only = loaded.seasons().filter { it <= loaded.lastOut }.singleOrNull()
-                state.copy(search = loaded.copy(season = loaded.season ?: only))
+                val seasons = loaded.seasons()
+                val only = when {
+                    seasons.isEmpty() && loaded.movie?.isSeries == true -> 1
+                    else -> seasons.filter { it <= loaded.lastOut }.singleOrNull()
+                }
+                state.copy(search = loaded.copy(season = loaded.season ?: only)).withWatchedFilters()
             }
         }
     }
 
-    override fun season(number: Int) = mutableState.update { it.copy(search = it.search?.copy(season = number)) }
+    override fun season(number: Int) =
+        mutableState.update { it.copy(search = it.search?.copy(season = number)).withWatchedFilters() }
+
+    /** The chips show the conditions of the wait, so that a change of one keeps the others. */
+    private fun UiState.withWatchedFilters() = watch?.let { copy(search = search?.copy(filters = it.filters)) } ?: this
 
     override fun filters(filters: Filters) {
         mutableState.update { it.copy(search = it.search?.copy(filters = filters)) }
-        if (now.watch != null) await()
+        val search = now.search ?: return
+        // with conditions that a release on the screen meets there is nothing to wait for: the wait keeps its own
+        if (now.watch?.copy(filters = filters)?.isOut(search.releases, now.settings.preferences) == false) await()
     }
 
     override fun sieve(sieve: Sieve) = mutableState.update { it.copy(search = it.search?.copy(sieve = sieve)) }
@@ -206,10 +216,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app), Actions {
         val waiting = Files(release.torrent.key)
         mutableState.update { it.copy(files = waiting) }
         viewModelScope.launch {
-            val files = withServer { sender.files(release.torrent) }.orEmpty()
-            if (files.isEmpty()) effectChannel.send(Effect.Message(R.string.no_files_yet))
+            val files = withServer { sender.files(release.torrent) }
+            if (files?.isEmpty() == true) effectChannel.send(Effect.Message(R.string.no_files_yet))
             mutableState.update { state ->
-                if (state.files === waiting) state.copy(files = waiting.copy(list = files).takeIf { files.isNotEmpty() }) else state
+                if (state.files === waiting) state.copy(files = waiting.copy(list = files).takeIf { !files.isNullOrEmpty() }) else state
             }
         }
     }
@@ -248,7 +258,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app), Actions {
     override fun cancelQueued(key: String) = sender.cancel(key)
 
     override fun sendQueued() {
-        viewModelScope.launch { withServer { sender.flush() }?.let { effectChannel.send(Effect.Message(R.string.sent)) } }
+        viewModelScope.launch { withServer { flush() }?.let { effectChannel.send(Effect.Message(R.string.sent)) } }
+    }
+
+    private suspend fun flush() {
+        sender.flush()
+        mutableState.update { state -> state.copy(sends = state.sends.filterValues { it !is SendState.Failed }) }
     }
 
     override fun sendAgain(recent: Recent) {
@@ -283,13 +298,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app), Actions {
 
     override fun watch(release: Release) {
         val key = release.torrent.key
+        val screen = now.screen
         viewModelScope.launch {
             val done = sendNow(release.torrent, now.search?.movie) ?: return@launch
             mutableState.update { it.copy(opening = key) }
             val files = withServer { sender.videos(done.hash) }
             mutableState.update { if (it.opening == key) it.copy(opening = null) else it }
             when {
-                files == null -> Unit
+                // the reader went on to something else
+                files == null || now.screen != screen -> Unit
                 files.isEmpty() -> effectChannel.send(Effect.Message(R.string.no_files_yet))
                 files.size == 1 -> play(done.hash, files.single())
                 else -> mutableState.update { it.copy(episodes = Episodes(done.hash, files)) }
@@ -359,7 +376,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app), Actions {
             } catch (e: IOException) {
                 Check.Bad(reason(e))
             }
-            mutableState.update { it.copy(serverCheck = check) }
+            mutableState.update { if (it.serverCheck == Check.Working) it.copy(serverCheck = check) else it }
         }
     }
 
@@ -368,7 +385,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app), Actions {
         viewModelScope.launch {
             askForNetwork(isNeeded = now.settings.source.isNotBlank())
             val found = withContext(shared.parsing) { source.search("Dune") }
-            mutableState.update { it.copy(sourceCheck = found.server?.let(Check::Good) ?: Check.Bad(R.string.check_bad)) }
+            val check = found.server?.let(Check::Good) ?: Check.Bad(R.string.check_bad)
+            mutableState.update { if (it.sourceCheck == Check.Working) it.copy(sourceCheck = check) else it }
         }
     }
 

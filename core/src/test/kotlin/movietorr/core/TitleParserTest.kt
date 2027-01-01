@@ -171,4 +171,11 @@ class TitleParserTest {
         assertFalse(parse("Анора / Anora (2024) BDRip 1080p DTS5.1 | D").isSeries)
         assertFalse(parse("Сезон охоты 2 / Open Season 2 (2008) BDRip").isSeries)
     }
+
+    @Test
+    fun seasonWordAfterTheNameOfASeries() {
+        fun seasons(title: String) = TitleParser.parse(Torrent(listOf("RuTor"), title, "magnet:x", null, 1, isSeries = true)).seasons
+        assertEquals(2..2, seasons("Severance Season 2 Complete 1080p WEB-DL"))
+        assertEquals(2..2, seasons("Разделение / Severance (2025) Сезон 2 WEB-DL 1080p | D"))
+    }
 }

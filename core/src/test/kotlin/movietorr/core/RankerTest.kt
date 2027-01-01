@@ -108,4 +108,10 @@ class RankerTest {
         assertEquals(listOf(high), ranked.shown)
         assertEquals(setOf(HiddenReason.RESOLUTION), ranked.hidden.keys)
     }
+
+    @Test
+    fun returnedShowKeepsItsLateSeasons() {
+        val show = Movie("Q", "Party Down", null, 2009, isSeries = true, seasons = 3)
+        assertTrue(Ranker.matches(release("Party Down [S03] (2023) WEB-DL 1080p"), show, 3))
+    }
 }

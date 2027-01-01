@@ -68,4 +68,11 @@ class WatchTest {
         assertEquals(3, silent.checkedAt)
         assertTrue(silent.isSilent)
     }
+
+    @Test
+    fun releaseOnTheScreenIsOut() {
+        val title = "Дюна: Часть третья / Dune: Part Three (2026) WEB-DL 1080p"
+        assertFalse(Watch(dune).isOut(found(title).releases, preferences))
+        assertTrue(Watch(dune, filters = Filters(voice = false)).isOut(found(title).releases, preferences))
+    }
 }

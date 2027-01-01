@@ -22,6 +22,9 @@ data class Watch(
     fun startingFrom(releases: List<Release>, preferences: Preferences): Watch =
         copy(episode = fitting(releases, preferences).maxOfOrNull { it.lastEpisode } ?: 0)
 
+    /** Nothing to wait for: a film or a whole season that fits is out already. */
+    fun isOut(releases: List<Release>, preferences: Preferences): Boolean = fitting(releases, preferences).any { it.isWhole }
+
     fun checked(found: SearchResult, preferences: Preferences, now: Long): Watch {
         if (found.server == null) return copy(isSilent = true)
         val quiet = copy(checkedAt = now, isSilent = false)

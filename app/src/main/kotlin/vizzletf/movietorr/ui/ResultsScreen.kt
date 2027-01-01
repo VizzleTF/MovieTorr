@@ -230,7 +230,7 @@ private fun Silent(actions: Actions) = Panel {
 private fun NothingSuits(state: UiState, search: Search, ranked: Ranked, watch: Watch?, actions: Actions) = Panel {
     val season = search.season
     when {
-        season != null && season > search.lastOut -> Strong(stringResource(R.string.season_not_out, season))
+        season != null && search.lastOut in 1..<season -> Strong(stringResource(R.string.season_not_out, season))
         ranked.hiddenCount == 0 -> Strong(stringResource(R.string.none_at_all))
         ranked.hidden.keys == setOf(HiddenReason.CAM) -> Strong(stringResource(R.string.only_cam))
         else -> Strong(stringResource(R.string.none_yet))

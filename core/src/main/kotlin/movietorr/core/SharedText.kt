@@ -37,7 +37,7 @@ data class NameQuery(val name: String, val year: Int?) {
         private val quoted = Regex("""[«“"]([^»”"]{2,})[»”"]""")
         private val year = Regex("""(?<!\d)(19\d{2}|20[0-4]\d)(?!\d)""")
         // "Джон Уик - 4" is a whole name, "Дюна — Кинопоиск" is not
-        private val siteTail = Regex("""\s+[—–|•·-]\s+(?!\d|(?:часть|глава|эпизод|сезон|part|chapter|episode|season)(?!\p{L})).*$""", RegexOption.IGNORE_CASE)
+        private val siteTail = Regex("""\s+[—–|•·-]\s+(?!\d{1,2}(?![\p{L}\d])|(?:часть|глава|эпизод|сезон|part|chapter|episode|season)(?!\p{L})).*$""", RegexOption.IGNORE_CASE)
         private val brackets = Regex("""\([^)]*\)|\[[^\]]*\]""")
         private val noise = Regex(
             """(?<!\p{L})(?:смотреть|онлайн|бесплатно|трейлер|рецензия|отзывы|фильм|сериал|в хорошем качестве|watch|online|trailer|review)(?!\p{L})""",

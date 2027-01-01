@@ -18,7 +18,9 @@ import androidx.activity.result.contract.ActivityResultContracts.RequestPermissi
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import vizzletf.movietorr.ui.App
 
 class MainActivity : ComponentActivity() {
@@ -32,7 +34,10 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) receive(intent)
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
-            LaunchedEffect(Unit) { model.effects.collect(::run) }
+            LaunchedEffect(Unit) {
+                // the system ignores an app that opens another one from the background
+                repeatOnLifecycle(Lifecycle.State.STARTED) { model.effects.collect(::run) }
+            }
             BackHandler(enabled = state.settings.ready && state.stack.size > 1) {
                 if (model.leaveOrBack()) moveTaskToBack(true)
             }

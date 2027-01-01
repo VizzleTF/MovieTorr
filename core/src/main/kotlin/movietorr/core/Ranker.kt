@@ -44,8 +44,8 @@ object Ranker {
         return season == null || release.seasons?.contains(season) ?: fitsUnnamedSeason(release, movie, season)
     }
 
-    // a remake shares the name and comes much later
-    private fun latestYear(movie: Movie, first: Int) = movie.seasons?.let { first + 2 * it + 3 } ?: Int.MAX_VALUE
+    // a remake shares the name and comes much later, but a returned show may take years off
+    private fun latestYear(movie: Movie, first: Int) = movie.seasons?.let { first + 2 * it + 22 } ?: Int.MAX_VALUE
 
     /** A title without a season number is a pack of several years, the only season or the first one. */
     private fun fitsUnnamedSeason(release: Release, movie: Movie, season: Int): Boolean {
