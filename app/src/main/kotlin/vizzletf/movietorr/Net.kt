@@ -37,6 +37,7 @@ class Net : Http {
         val built = request.build()
         try {
             client.newCall(built).execute().use { response ->
+                if (!response.isSuccessful) Log.w("MovieTorr", "TMP ${response.request.url} ${response.request.headers} ${response.protocol} ${response.handshake?.cipherSuite} ${response.headers} ${response.peekBody(600).string()}")
                 if (!response.isSuccessful) throw HttpException(response.code)
                 // a shared link can point at a file of any size
                 response.peekBody(MAX_BODY).string()

@@ -13,10 +13,12 @@ P
 }
 share(){ adb shell "am start -W -a android.intent.action.SEND -t text/plain -n $A --es android.intent.extra.TEXT '$1'"; sleep ${2:-9}; }
 adb logcat -c
+adb shell 'for ua in MovieTorr/2.0.0-dev.1 okhttp/5.5.1; do curl -sS -m 20 -A $ua -w "\nDEVCURL $ua %{http_code}\n" "https://www.wikidata.org/w/api.php?format=json&action=query&list=search&srlimit=1&srprop=&srsearch=haswbstatement:P345=tt15239678"; done'
 share 'Дюна: Часть вторая https://www.imdb.com/title/tt15239678/' 4
 shot setup
 adb shell input swipe 500 1800 500 300 300; sleep 1; adb shell input swipe 500 1800 500 300 300; sleep 1
 tap 'Done'; sleep 7; shot dune
+adb logcat -d -s MovieTorr:V
 tap 'Hidden'; sleep 2; adb shell input swipe 500 1800 500 300 300; sleep 1; shot hidden
 share 'Фильм «Микки 17» (2025) — смотреть онлайн'; shot mickey
 share 'https://www.kinopoisk.ru/series/1355059/'; shot severance
