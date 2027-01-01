@@ -25,7 +25,10 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      # without its own cache every run downloads everything, and Maven Central answers 429
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
 
       # the same key lets a new debug build install over the previous one
       - uses: actions/cache@v5
