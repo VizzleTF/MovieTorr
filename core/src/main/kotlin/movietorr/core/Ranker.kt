@@ -26,8 +26,8 @@ object Ranker {
 
     fun matches(release: Release, movie: Movie, season: Int? = null): Boolean {
         if (!release.isVideo || release.isSeries != movie.isSeries) return false
-        val wanted = movie.allNames.map(::normalize).toSet()
-        if (release.names.none { normalize(it) in wanted }) return false
+        val wanted = movie.allNames.map(::nameKey).toSet()
+        if (release.names.none { nameKey(it) in wanted }) return false
         val years = release.years
         val year = movie.year
         if (years != null && year != null) {

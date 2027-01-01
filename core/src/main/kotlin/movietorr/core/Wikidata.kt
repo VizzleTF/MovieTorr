@@ -14,9 +14,9 @@ class Wikidata(private val http: Http, private val russian: Boolean) {
 
     suspend fun byName(query: NameQuery): List<Movie> {
         val words = normalize(query.name).ifEmpty { return emptyList() }
-        val wanted = normalize(query.name)
+        val wanted = nameKey(query.name)
         return find("$words $kinds", 20).sortedWith(
-            compareByDescending<Movie> { movie -> movie.allNames.any { normalize(it) == wanted } }
+            compareByDescending<Movie> { movie -> movie.allNames.any { nameKey(it) == wanted } }
                 .thenBy { movie -> query.year?.let { year -> abs((movie.year ?: 0) - year).coerceAtMost(3) } ?: 0 },
         )
     }

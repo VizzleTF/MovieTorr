@@ -16,7 +16,7 @@ data class Movie(
     val allNames: Set<String> get() = otherNames + listOfNotNull(name, original)
 
     fun answers(query: NameQuery): Boolean =
-        allNames.any { normalize(it) == normalize(query.name) } &&
+        allNames.any { nameKey(it) == nameKey(query.name) } &&
             (query.year == null || year == null || year in query.year - 1..query.year + 1)
 }
 

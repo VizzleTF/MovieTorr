@@ -87,7 +87,8 @@ class MainViewModel @JvmOverloads constructor(app: Application, private val http
     private suspend fun identify(line: String) {
         val query = NameQuery.of(line)
         val movies = wikidata.byName(query)
-        val sure = movies.filter { it.answers(query) }.singleOrNull()
+        val exact = movies.filter { it.answers(query) }
+        val sure = exact.singleOrNull() ?: exact.filter { it.year != null }.singleOrNull()
         if (sure != null) open(sure, movies - sure, query.name) else show(Screen.Home, Screen.Choose(query.name, movies))
     }
 

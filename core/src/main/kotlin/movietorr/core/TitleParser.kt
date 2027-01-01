@@ -124,5 +124,11 @@ object TitleParser {
     }
 }
 
+private val nameNote = Regex("""\s*\([^()]*\)\s*$""")
+private val firstPart = Regex(""" (?:part|часть) (?:one|1|i|первая|один)$""")
+
+/** One film is "Дюна (фильм, 2021)" in Wikidata and "Dune: Part One" on trackers. */
+internal fun nameKey(name: String): String = normalize(name.replace(nameNote, "")).replace(firstPart, "")
+
 internal fun normalize(name: String): String =
     name.lowercase().replace('ё', 'е').replace(Regex("""[^\p{L}\d]+"""), " ").trim()

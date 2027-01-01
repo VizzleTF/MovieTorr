@@ -23,6 +23,16 @@ class RankerTest {
     }
 
     @Test
+    fun firstPartMatchesTheNameWithoutIt() {
+        val first = Movie("Q3", "Дюна (фильм, 2021)", "Dune", 2021)
+        fun fits(title: String) = Ranker.matches(release(title), first)
+        assertTrue(fits("Дюна / Dune: Part One (2021) BDRip 1080p | D"))
+        assertTrue(fits("Дюна (2021) BDRip 1080p | D"))
+        assertFalse(fits("Дюна: Часть вторая / Dune: Part Two (2022) BDRip 1080p | D"))
+        assertFalse(fits("Дюна / Dune (2021-2024) BDRip 1080p | Дилогия"))
+    }
+
+    @Test
     fun matchesSeason() {
         val pack = release("Разделение / Severance [S01-02] (2022-2025) WEB-DLRip | LostFilm")
         val second = release("Разделение / Severance [S02] (2025) WEB-DL 1080p | LostFilm")
