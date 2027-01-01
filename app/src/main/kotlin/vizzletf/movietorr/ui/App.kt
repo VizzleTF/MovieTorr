@@ -1,23 +1,21 @@
 package vizzletf.movietorr.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import vizzletf.movietorr.Actions
 import vizzletf.movietorr.Screen
@@ -50,13 +48,13 @@ fun App(state: UiState, actions: Actions) = AppTheme(state.settings.theme) {
     }
 }
 
-/** One scrolling column, kept to a readable width on large screens. */
+/** One scrolling column, kept to a readable width on large screens. Its empty sides scroll it too. */
 @Composable
-fun Page(content: LazyListScope.() -> Unit) = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+fun Page(content: LazyListScope.() -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val side = ((maxWidth - 600.dp) / 2).coerceAtLeast(0.dp)
     LazyColumn(
-        Modifier.widthIn(max = 600.dp).fillMaxWidth(),
-        contentPadding = PaddingValues(14.dp),
-        verticalArrangement = Arrangement.Top,
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = side + 14.dp, vertical = 14.dp),
         content = content,
     )
 }
