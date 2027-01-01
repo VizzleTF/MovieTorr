@@ -9,6 +9,7 @@ import movietorr.core.Http
 import movietorr.core.HttpException
 import okhttp3.Headers.Companion.toHeaders
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttp
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -28,7 +29,7 @@ class Net : Http {
 
     private fun request(url: String, headers: Map<String, String>) = try {
         Request.Builder().url(url).headers(headers.toHeaders())
-            .header("User-Agent", "MovieTorr/${BuildConfig.VERSION_NAME}")
+            .header("User-Agent", if (url.startsWith(WIKIDATA)) "$NAME ($CONTACT) okhttp/${OkHttp.VERSION}" else NAME)
     } catch (e: IllegalArgumentException) {
         throw IOException("Bad address", e)
     }
@@ -49,5 +50,10 @@ class Net : Http {
 
     private companion object {
         const val MAX_BODY = 4L * 1024 * 1024
+        const val NAME = "MovieTorr/${BuildConfig.VERSION_NAME}"
+
+        // Wikimedia turns away clients that give no contact
+        const val WIKIDATA = "https://www.wikidata.org/"
+        const val CONTACT = "https://github.com/VizzleTF/MovieTorr"
     }
 }
