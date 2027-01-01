@@ -61,10 +61,11 @@ class Wikidata(private val http: Http, private val russian: Boolean) {
         )
     }
 
-    private fun JsonObject.values(property: String) = (get(property) as? JsonArray).orEmpty().mapNotNull {
-        val snak = it.jsonObject["mainsnak"] as? JsonObject
-        (snak?.get("datavalue") as? JsonObject)?.get("value")
-    }
+    // a postponed premiere stays in the list as deprecated
+    private fun JsonObject.values(property: String) = (get(property) as? JsonArray).orEmpty()
+        .map { it.jsonObject }
+        .filter { it.text("rank") != "deprecated" }
+        .mapNotNull { ((it["mainsnak"] as? JsonObject)?.get("datavalue") as? JsonObject)?.get("value") }
 
     private fun JsonObject.ids(property: String) = values(property).mapNotNull { (it as? JsonObject)?.text("id") }
 
@@ -77,7 +78,7 @@ class Wikidata(private val http: Http, private val russian: Boolean) {
 
     private companion object {
         val filmKinds = listOf(
-            "Q11424", "Q24869", "Q202866", "Q29168811", "Q20650540", "Q229390", "Q506240", "Q93204", "Q24862",
+            "Q11424", "Q24869", "Q202866", "Q29168811", "Q20650540", "Q229390", "Q506240", "Q93204", "Q24862", "Q17517379",
         )
         val seriesKinds = listOf("Q5398426", "Q1259759", "Q581714", "Q63952888", "Q526877", "Q117467246")
         val kinds = (filmKinds + seriesKinds).joinToString("|", "haswbstatement:") { "P31=$it" }

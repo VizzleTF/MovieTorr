@@ -102,7 +102,8 @@ class NetworkTest {
     fun wikidataPutsTheExactNameAndYearFirst() = runTest {
         fun film(name: String, year: Int) = """{"labels":{"ru":{"value":"$name"},"en":{"value":"Dune"}},"claims":{
             "P31":[{"mainsnak":{"datavalue":{"value":{"id":"Q11424"}}}}],
-            "P577":[{"mainsnak":{"datavalue":{"value":{"time":"+$year-09-15T00:00:00Z"}}}}]}}"""
+            "P577":[{"rank":"deprecated","mainsnak":{"datavalue":{"value":{"time":"+1970-01-01T00:00:00Z"}}}},
+                {"rank":"normal","mainsnak":{"datavalue":{"value":{"time":"+$year-09-15T00:00:00Z"}}}}]}}"""
         val http = FakeHttp { url, _ ->
             if ("list=search" in url) {
                 """{"query":{"search":[{"title":"Q1"},{"title":"Q2"},{"title":"Q3"}]}}"""
