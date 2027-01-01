@@ -50,7 +50,7 @@ fun HomeScreen(state: UiState, actions: Actions) = Page {
         item { Label(stringResource(R.string.recent)) }
         itemsIndexed(state.recents, key = { _, recent -> recent.movie.id }) { index, recent ->
             ListRow(
-                title = recent.movie.name,
+                title = listOfNotNull(recent.movie.name, recent.movie.year).joinToString(),
                 subtitle = recent.sent?.let { stringResource(R.string.on_server_since, dateWords(it.at)) }
                     ?: stringResource(R.string.opened_on, dateWords(recent.openedAt)),
                 index = index,
@@ -82,6 +82,7 @@ fun ChooseScreen(screen: Screen.Choose, actions: Actions) = Page {
             },
             actions::back,
         )
+        Spacer(Modifier.height(8.dp))
     }
     item { SearchField(screen.text, actions) }
     if (screen.loading) {

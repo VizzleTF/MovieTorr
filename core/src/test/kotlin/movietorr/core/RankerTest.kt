@@ -42,6 +42,18 @@ class RankerTest {
     }
 
     @Test
+    fun titleWithoutSeasonIsNotOfferedForLaterSeasons() {
+        val first = release("Беспринципные [01-08 из 08] (2020) WEBRip 1080p")
+        val pack = release("Беспринципные [01-40 из 40] (2020-2024) WEBRip 1080p")
+        val series = Movie("Q4", "Беспринципные", year = 2020, isSeries = true, seasons = 5)
+        assertTrue(Ranker.matches(first, series))
+        assertTrue(Ranker.matches(first, series, 1))
+        assertFalse(Ranker.matches(first, series, 5))
+        assertTrue(Ranker.matches(pack, series, 5))
+        assertTrue(Ranker.matches(first, series.copy(seasons = 1), 1))
+    }
+
+    @Test
     fun hidesWithReasonAndPicksBest() {
         val name = "Дюна: Часть вторая / Dune: Part Two (2024)"
         val best = release("$name BDRip 1080p | D", seeds = 40)

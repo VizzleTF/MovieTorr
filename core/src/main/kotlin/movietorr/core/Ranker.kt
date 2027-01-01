@@ -34,7 +34,15 @@ object Ranker {
             val fits = if (movie.isSeries) years.last >= year - 1 else years.first == years.last && years.first in year - 1..year + 1
             if (!fits) return false
         }
-        return season == null || release.seasons == null || season in release.seasons
+        return season == null || release.seasons?.contains(season) ?: fitsUnnamedSeason(release, movie, season)
+    }
+
+    /** A title without a season number is a pack of several years, the only season or the first one. */
+    private fun fitsUnnamedSeason(release: Release, movie: Movie, season: Int): Boolean {
+        val years = release.years
+        val isPack = years != null && years.first != years.last
+        val isFirst = season == 1 && (years == null || movie.year == null || years.first <= movie.year + 1)
+        return movie.seasons == 1 || isPack || isFirst
     }
 
     fun seasons(releases: List<Release>, movie: Movie): List<Int> {

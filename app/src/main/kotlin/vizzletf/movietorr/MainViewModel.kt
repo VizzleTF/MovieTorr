@@ -105,7 +105,20 @@ class MainViewModel @JvmOverloads constructor(app: Application, private val http
 
     override fun wrongMovie() {
         val search = now.search ?: return
-        push(Screen.Choose(search.movie?.name ?: search.text, search.others))
+        val text = search.movie?.name ?: search.text
+        if (search.others.isNotEmpty()) return push(Screen.Choose(text, search.others))
+        push(Screen.Choose(text, loading = true))
+        searching?.cancel()
+        searching = viewModelScope.launch {
+            val answer = try {
+                Screen.Choose(text, wikidata.byName(NameQuery(text, null)).filter { it.id != search.movie?.id })
+            } catch (_: IOException) {
+                Screen.Choose(text, failed = true)
+            } catch (_: SerializationException) {
+                Screen.Choose(text, failed = true)
+            }
+            mutableState.update { it.copy(stack = it.stack.dropLast(1) + answer) }
+        }
     }
 
     private fun open(movie: Movie, others: List<Movie>, text: String) {

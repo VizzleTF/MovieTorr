@@ -68,9 +68,12 @@ jobs:
       - name: Titles
         continue-on-error: true
         run: |
-          for ua in "MovieTorr/2.0.0-dev.1" "okhttp/5.5.1" "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36"; do
-            curl -sS -m 20 -A "$ua" -w "\nWD $ua: %{http_code}\n" "https://www.wikidata.org/w/api.php?format=json&action=query&list=search&srlimit=1&srprop=&srsearch=haswbstatement:P345=tt15239678" | head -c 600; echo
+          W="https://www.wikidata.org/w/api.php?format=json"; UA="MovieTorr/2.0 (https://github.com/VizzleTF/MovieTorr)"
+          for q in "Sintel" "Big Buck Bunny" "Night of the Living Dead"; do
+            ids=$(curl -sS -A "$UA" -G "$W" -d action=query -d list=search -d srlimit=12 --data-urlencode "srsearch=$q" | jq -r '[.query.search[].title]|join("|")')
+            curl -sS -A "$UA" -G "$W" -d action=wbgetentities --data-urlencode "props=labels|descriptions|claims" -d languages=en --data-urlencode "ids=$ids" | jq -r '.entities[]|"WIKI \(.id) \(.labels.en.value) | \(.descriptions.en.value) | \([.claims.P31[]?.mainsnak.datavalue.value.id])"'
           done
+          curl -sS -A "$UA" "$W&action=wbgetentities&props=claims&ids=Q109228991" | jq -r '.entities[].claims.P577[]|"DATE \(.rank) \(.mainsnak.datavalue.value.time) \([.qualifiers.P291[]?.datavalue.value.id])"'
           for h in jac.red jacred.su jac.black; do curl -sS -m 20 -o /dev/null -w "HOST $h %{http_code} %{size_download}\n" -A "MovieTorr/2" "https://$h/api/v2.0/indexers/all/results?Query=Anora"; done
       - run: ./gradlew :app:assembleDebug
       - run: |
