@@ -51,6 +51,13 @@ class NetworkTest {
     }
 
     @Test
+    fun jacRedGetsTheRussianNameOnAnEnglishPhone() = runTest {
+        val http = FakeHttp { _, _ -> answer }
+        JacRed(http).search(Movie("Q1", "Dune", "Dune", russian = "Дюна", year = 2021))
+        assertTrue("title=${encode("Дюна")}&title_original=Dune" in http.calls.single().first)
+    }
+
+    @Test
     fun jacRedDropsRepeatedReleases() = runTest {
         val item = """{"Title":"Dune (2021) BDRip","MagnetUri":"magnet:?xt=urn:btih:$hash"}"""
         assertEquals(1, JacRed(FakeHttp { _, _ -> """{"Results":[$item,$item]}""" }).search("x").releases.size)

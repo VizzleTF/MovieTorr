@@ -12,6 +12,8 @@ data class Movie(
     val seasons: Int? = null,
     val minutes: Int? = null,
     val otherNames: Set<String> = emptySet(),
+    /** The trackers list films by this name, whatever the language of the phone. */
+    val russian: String? = null,
 ) {
     val allNames: Set<String> get() = otherNames + listOfNotNull(name, original)
 

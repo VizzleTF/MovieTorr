@@ -21,11 +21,11 @@ class JacRed(private val http: Http, ownServer: String = "") {
     private val servers = if (ownServer.isBlank()) PUBLIC else listOf(ownServer.trim())
 
     suspend fun search(movie: Movie): SearchResult = search(
-        "title" to movie.name,
+        "title" to (movie.russian ?: movie.name),
         "title_original" to (movie.original ?: movie.name),
         "year" to movie.year?.toString().orEmpty(),
         "is_serial" to if (movie.isSeries) "2" else "1",
-        query = movie.name,
+        query = movie.russian ?: movie.name,
     )
 
     suspend fun search(text: String): SearchResult = search(query = text)

@@ -124,7 +124,7 @@ object TitleParser {
     }
 }
 
-private val nameNote = Regex("""\s*\([^()]*\)\s*$""")
+internal val nameNote = Regex("""\s*\([^()]*\)\s*$""")
 private val firstPart = Regex(""" (?:part|часть) (?:one|1|i|первая|один)$""")
 
 /** One film is "Дюна (фильм, 2021)" in Wikidata and "Dune: Part One" on trackers. */

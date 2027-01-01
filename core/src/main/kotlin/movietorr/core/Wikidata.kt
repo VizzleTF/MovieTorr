@@ -52,6 +52,7 @@ class Wikidata(private val http: Http, private val russian: Boolean) {
             id = id,
             name = name,
             original = (label("en") ?: label("mul") ?: originalTitle).takeIf { it != name } ?: originalTitle?.takeIf { it != name },
+            russian = label("ru")?.replace(nameNote, ""),
             year = years.minOrNull(),
             isSeries = isSeries,
             seasons = claims.amounts("P2437").maxOrNull()?.roundToInt(),
