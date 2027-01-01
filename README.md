@@ -52,6 +52,6 @@ TorrServer не отвечает? Нажмите «Отправить позже
 
 MovieTorr не хранит фильмы. За соблюдение авторских прав и местных законов отвечает пользователь.
 
-На снимках открытые фильмы Blender Foundation, лицензия [CC BY](https://creativecommons.org/licenses/by/3.0/): [Sintel](https://durian.blender.org/) и [Big Buck Bunny](https://peach.blender.org/).
+На снимках открытые фильмы © Blender Foundation, лицензия [CC BY](https://studio.blender.org/remixing/): [Sintel](https://durian.blender.org/), [Big Buck Bunny](https://peach.blender.org/) и [Charge](https://studio.blender.org/films/charge/).
 
 Код распространяется по лицензии [MIT](LICENSE).

@@ -1,5 +1,7 @@
 package movietorr.core
 
+import java.io.IOException
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -35,7 +37,15 @@ class Wikidata(private val http: Http, private val russian: Boolean) {
         ids.mapNotNull { id -> (entities[id] as? JsonObject)?.let { movie(id, it) } }
     }
 
-    private suspend fun call(query: String): JsonObject =
+    /** A busy Wikidata says so in a good answer that looks like "nothing found"; it is asked once more. */
+    private suspend fun call(query: String): JsonObject {
+        val answer = ask(query)
+        if ("error" !in answer) return answer
+        delay(1_000)
+        return ask(query).also { if ("error" in it) throw IOException("Wikidata: ${it["error"]}") }
+    }
+
+    private suspend fun ask(query: String): JsonObject =
         Json.parseToJsonElement(http.get("https://www.wikidata.org/w/api.php?format=json&$query")).jsonObject
 
     private fun movie(id: String, entity: JsonObject): Movie? {

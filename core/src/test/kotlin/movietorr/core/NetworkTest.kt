@@ -99,6 +99,16 @@ class NetworkTest {
     }
 
     @Test
+    fun busyWikidataIsAskedOnceMore() = runTest {
+        var calls = 0
+        val busy = """{"error":{"code":"cirrussearch-too-busy-error"}}"""
+        val http = FakeHttp { _, _ -> if (++calls == 1) busy else """{"query":{"search":[]}}""" }
+        assertEquals(emptyList<Movie>(), Wikidata(http, russian = true).byName(NameQuery("Sintel", null)))
+        assertEquals(2, calls)
+        assertTrue(runCatching { Wikidata(FakeHttp { _, _ -> busy }, russian = true).byName(NameQuery("Sintel", null)) }.exceptionOrNull() is IOException)
+    }
+
+    @Test
     fun wikidataPutsTheExactNameAndYearFirst() = runTest {
         fun film(name: String, year: Int) = """{"labels":{"ru":{"value":"$name"},"en":{"value":"Dune"}},"claims":{
             "P31":[{"mainsnak":{"datavalue":{"value":{"id":"Q11424"}}}}],
