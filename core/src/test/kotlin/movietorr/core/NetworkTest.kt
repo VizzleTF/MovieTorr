@@ -117,4 +117,22 @@ class NetworkTest {
         assertEquals("Dune", found.first().original)
         assertEquals(2021, found.first().year)
     }
+
+    @Test
+    fun wikidataLengthHasAUnit() = runTest {
+        suspend fun minutes(amount: String, unit: String) = Wikidata(
+            FakeHttp { url, _ ->
+                if ("list=search" in url) {
+                    """{"query":{"search":[{"title":"Q1"}]}}"""
+                } else {
+                    """{"entities":{"Q1":{"labels":{"en":{"value":"Sintel"}},"claims":{"P2047":[{"mainsnak":{"datavalue":
+                        {"value":{"amount":"$amount","unit":"http://www.wikidata.org/entity/$unit"}}}}]}}}}"""
+                }
+            },
+            russian = false,
+        ).byLink(KnownLink("P345", "tt1"))!!.minutes
+        assertEquals(15, minutes("+888", "Q11574"))
+        assertEquals(166, minutes("+166", "Q7727"))
+        assertEquals(90, minutes("+1.5", "Q25235"))
+    }
 }

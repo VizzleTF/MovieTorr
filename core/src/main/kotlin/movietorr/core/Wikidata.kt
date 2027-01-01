@@ -56,7 +56,7 @@ class Wikidata(private val http: Http, private val russian: Boolean) {
             year = years.minOrNull(),
             isSeries = isSeries,
             seasons = claims.amounts("P2437").maxOrNull()?.roundToInt(),
-            minutes = if (isSeries) null else claims.amounts("P2047").firstOrNull()?.roundToInt(),
+            minutes = if (isSeries) null else claims.minutes("P2047"),
             otherNames = (aliases + listOfNotNull(label("ru"), label("en"), label("mul"), originalTitle)).toSet(),
         )
     }
@@ -75,6 +75,18 @@ class Wikidata(private val http: Http, private val russian: Boolean) {
 
     private fun JsonObject.amounts(property: String) =
         values(property).mapNotNull { (it as? JsonObject)?.text("amount")?.toDoubleOrNull() }
+
+    private fun JsonObject.minutes(property: String) = values(property).firstNotNullOfOrNull { element ->
+        val value = element as? JsonObject
+        val amount = value?.text("amount")?.toDoubleOrNull()
+        val inMinute = when (value?.text("unit")?.substringAfterLast('/')) {
+            "Q11574" -> 60.0 // second
+            "Q7727" -> 1.0 // minute
+            "Q25235" -> 1 / 60.0 // hour
+            else -> null
+        }
+        if (amount == null || inMinute == null) null else (amount / inMinute).roundToInt()
+    }
 
     private companion object {
         val filmKinds = listOf(
