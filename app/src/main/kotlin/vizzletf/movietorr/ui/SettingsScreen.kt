@@ -15,8 +15,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -173,6 +175,8 @@ private fun Address(
     onCheck: () -> Unit,
     canBeEmpty: Boolean = false,
 ) = Panel {
+    val canCheck = (canBeEmpty || value.isNotEmpty()) && check != Check.Working
+    val focus = LocalFocusManager.current
     Field(
         value,
         { onChange(it.trim()) },
@@ -181,7 +185,12 @@ private fun Address(
             capitalization = KeyboardCapitalization.None,
             autoCorrectEnabled = false,
             keyboardType = KeyboardType.Uri,
+            imeAction = ImeAction.Done,
         ),
+        onDone = {
+            focus.clearFocus()
+            if (canCheck) onCheck()
+        },
     )
     Quiet(text)
     when (check) {
@@ -198,7 +207,7 @@ private fun Address(
     QuietButton(
         stringResource(if (check == Check.Working) R.string.checking else R.string.check),
         Modifier.fillMaxWidth(),
-        enabled = (canBeEmpty || value.isNotEmpty()) && check != Check.Working,
+        enabled = canCheck,
         onClick = onCheck,
     )
 }

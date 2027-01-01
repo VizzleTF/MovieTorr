@@ -168,7 +168,7 @@ private fun LazyListScope.list(
     val others = if (search.movie == null) ranked.shown else ranked.shown.drop(1)
     if (others.isNotEmpty()) {
         item { Label(stringResource(if (search.movie == null) R.string.all_releases else R.string.others)) }
-        releases(others, actions)
+        releases(others, actions, hasFilm = search.movie != null)
     } else if (search.movie == null && !search.isSilent) {
         item { Panel { Strong(stringResource(R.string.none_at_all)) } }
     }
@@ -193,9 +193,11 @@ private fun LazyListScope.list(
     }
 }
 
-private fun LazyListScope.releases(found: List<Release>, actions: Actions) =
+/** Without a film the releases differ in what they are, so the rows keep the whole titles. */
+private fun LazyListScope.releases(found: List<Release>, actions: Actions, hasFilm: Boolean = true) =
     itemsIndexed(found, key = { _, release -> release.torrent.key }) { index, release ->
-        ListRow(release.headline(), release.facts(), index, found.size, onClick = { actions.details(release) })
+        val title = if (hasFilm) release.headline() else release.torrent.title
+        ListRow(title, release.facts(), index, found.size, onClick = { actions.details(release) })
     }
 
 @Composable
