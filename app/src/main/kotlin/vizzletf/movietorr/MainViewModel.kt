@@ -107,9 +107,9 @@ class MainViewModel @JvmOverloads constructor(app: Application, private val http
         val search = now.search ?: return
         val text = search.movie?.name ?: search.text
         if (search.others.isNotEmpty()) return push(Screen.Choose(text, search.others))
-        push(Screen.Choose(text, loading = true))
-        searching?.cancel()
-        searching = viewModelScope.launch {
+        val waiting = Screen.Choose(text, loading = true)
+        push(waiting)
+        viewModelScope.launch {
             val answer = try {
                 Screen.Choose(text, wikidata.byName(NameQuery(text, null)).filter { it.id != search.movie?.id })
             } catch (_: IOException) {
@@ -117,7 +117,7 @@ class MainViewModel @JvmOverloads constructor(app: Application, private val http
             } catch (_: SerializationException) {
                 Screen.Choose(text, failed = true)
             }
-            mutableState.update { it.copy(stack = it.stack.dropLast(1) + answer) }
+            mutableState.update { if (it.screen === waiting) it.copy(stack = it.stack.dropLast(1) + answer) else it }
         }
     }
 

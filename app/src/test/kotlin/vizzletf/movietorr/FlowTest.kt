@@ -76,6 +76,20 @@ class FlowTest {
     }
 
     @Test
+    fun wrongFilmSearchesAgainAndBackReturnsToTheReleases() = runTest {
+        val model = model()
+        model.openShared("https://www.kinopoisk.ru/film/409424/")
+        model.wrongMovie()
+        assertEquals(Screen.Choose("Дюна"), model.state.value.screen)
+        wikidataIsUp = false
+        model.back()
+        model.wrongMovie()
+        assertEquals(Screen.Choose("Дюна", failed = true), model.state.value.screen)
+        model.back()
+        assertEquals(Screen.Results, model.state.value.screen)
+    }
+
+    @Test
     fun searchStillWorksWithoutWikidata() = runTest {
         wikidataIsUp = false
         val model = model()
